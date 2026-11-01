@@ -80,5 +80,5 @@ export async function getMenuTreeApi() {
  * @returns 更新结果
  */
 export async function updateDataScopeApi(id: number, data: { dataScope: string; customDeptIds?: number[] }) {
-  return requestClient.put(`/api/v1/roles/${id}/data-scope`, data);
+  return requestClient.put(`/roles/${id}/data-scope`, data);
 }

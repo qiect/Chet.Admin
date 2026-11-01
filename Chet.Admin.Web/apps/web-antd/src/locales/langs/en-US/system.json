@@ -277,7 +277,12 @@
       "Department": "Department",
       "Permission": "Permission",
       "Dictionary": "Dictionary",
-      "Auth": "Auth"
+      "Auth": "Auth",
+      "AuditLog": "Audit Log",
+      "File": "File",
+      "Notification": "Notification",
+      "Dashboard": "Dashboard",
+      "OnlineUser": "Online User"
     },
     "action": {
       "Create": "Create",

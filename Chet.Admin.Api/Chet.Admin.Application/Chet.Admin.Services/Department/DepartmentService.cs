@@ -112,6 +112,11 @@ public class DepartmentService : IDepartmentService
         if (existing != null)
             throw new BadRequestException($"Department code '{dto.Code}' already exists");
 
+        if (dto.ParentId > 0 && await _departmentRepository.GetByIdAsync(dto.ParentId) == null)
+        {
+            throw new BadRequestException("父级部门不存在");
+        }
+
         var dept = _mapper.Map<DepartmentEntity>(dto);
         await _departmentRepository.AddAsync(dept);
         await _departmentRepository.SaveChangesAsync();
@@ -128,6 +133,33 @@ public class DepartmentService : IDepartmentService
         _logger.LogInformation("Updating department: {Id}", id);
         var dept = await _departmentRepository.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(DepartmentEntity), id);
+
+        // 校验父级，避免出现自引用或环导致树形结构无限递归
+        if (dto.ParentId is > 0)
+        {
+            var parentId = dto.ParentId.Value;
+            if (parentId == id)
+            {
+                throw new BadRequestException("不能将部门自身设置为父级部门");
+            }
+
+            var allDepts = (await _departmentRepository.GetAllAsync()).ToList();
+            if (!allDepts.Any(d => d.Id == parentId))
+            {
+                throw new BadRequestException("父级部门不存在");
+            }
+
+            var currentId = parentId;
+            while (currentId > 0)
+            {
+                if (currentId == id)
+                {
+                    throw new BadRequestException("不能将部门移动到其子级部门下");
+                }
+                currentId = allDepts.FirstOrDefault(d => d.Id == currentId)?.ParentId ?? 0;
+            }
+        }
+
         _mapper.Map(dto, dept);
         _departmentRepository.Update(dept);
         await _departmentRepository.SaveChangesAsync();
@@ -142,6 +174,14 @@ public class DepartmentService : IDepartmentService
         _logger.LogInformation("Deleting department: {Id}", id);
         var dept = await _departmentRepository.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(DepartmentEntity), id);
+
+        // 存在子部门时禁止删除，否则子部门会变成无法展示的孤儿节点
+        var children = await _departmentRepository.GetByParentIdAsync(id);
+        if (children.Any())
+        {
+            throw new BadRequestException("请先删除该部门下的子部门");
+        }
+
         _departmentRepository.Delete(dept);
         await _departmentRepository.SaveChangesAsync();
     }

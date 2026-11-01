@@ -15,6 +15,18 @@ import { ref, h } from 'vue';
 
 const { hasAccessByCodes } = useAccess();
 
+function getModuleLabel(module: string) {
+  const key = `system.auditLog.module.${module}`;
+  const label = $t(key as any);
+  return label === key ? module : label;
+}
+
+function getActionLabel(action: string) {
+  const key = `system.auditLog.action.${action}`;
+  const label = $t(key as any);
+  return label === key ? action : label;
+}
+
 const actionColorMap: Record<string, string> = {
   Create: 'blue',
   Update: 'orange',
@@ -90,7 +102,7 @@ const columns: VxeTableGridColumns = [
     width: 100,
     slots: {
       default: ({ row }) =>
-        h(Tag, { color: moduleColorMap[row.module] || 'default' }, () => row.module),
+        h(Tag, { color: moduleColorMap[row.module] || 'default' }, () => getModuleLabel(row.module)),
     },
   },
   {
@@ -99,7 +111,7 @@ const columns: VxeTableGridColumns = [
     width: 80,
     slots: {
       default: ({ row }) =>
-        h(Tag, { color: actionColorMap[row.action] || 'default' }, () => row.action),
+        h(Tag, { color: actionColorMap[row.action] || 'default' }, () => getActionLabel(row.action)),
     },
   },
   { field: 'description', title: $t('system.common.columns.description'), minWidth: 180 },

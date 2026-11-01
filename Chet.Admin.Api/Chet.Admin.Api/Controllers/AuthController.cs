@@ -1,7 +1,9 @@
 using Chet.Admin.Configuration;
 using Chet.Admin.Contracts;
+using Chet.Admin.Contracts.Audit;
 using Chet.Admin.Contracts.Auth;
 using Chet.Admin.Contracts.User;
+using Chet.Admin.DTOs.Audit;
 using Chet.Admin.DTOs.Auth;
 using Chet.Admin.DTOs.User;
 using Chet.Admin.Services.Auth;
@@ -62,6 +64,7 @@ public class AuthController : ControllerBase
     private readonly IUnitOfWork _unitOfWork;
     private readonly IOnlineUserService _onlineUserService;
     private readonly AppSettings _appSettings;
+    private readonly IAuditLogService _auditLogService;
 
     private const int MaxLoginFailCount = 5;
     private const int LockoutMinutes = 15;
@@ -76,6 +79,7 @@ public class AuthController : ControllerBase
     /// <param name="unitOfWork">工作单元</param>
     /// <param name="onlineUserService">在线用户服务</param>
     /// <param name="appSettings">应用程序配置</param>
+    /// <param name="auditLogService">审计日志服务，用于记录登录等认证操作</param>
     public AuthController(
         IAuthService authService,
         IUserService userService,
@@ -83,7 +87,8 @@ public class AuthController : ControllerBase
         CaptchaService captchaService,
         IUnitOfWork unitOfWork,
         IOnlineUserService onlineUserService,
-        AppSettings appSettings)
+        AppSettings appSettings,
+        IAuditLogService auditLogService)
     {
         _authService = authService;
         _userService = userService;
@@ -92,6 +97,7 @@ public class AuthController : ControllerBase
         _unitOfWork = unitOfWork;
         _onlineUserService = onlineUserService;
         _appSettings = appSettings;
+        _auditLogService = auditLogService;
     }
 
     /// <summary>
@@ -226,6 +232,22 @@ public class AuthController : ControllerBase
                 // 标记用户在线
                 var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
                 _onlineUserService.UserOnline(user.Id, user.Name, clientIp);
+
+                // 登录请求是匿名的，审计中间件会跳过，这里显式记录登录日志供仪表盘统计
+                await _auditLogService.LogAsync(new AuditLogDto
+                {
+                    UserId = user.Id,
+                    UserName = user.Name,
+                    Action = "Login",
+                    Module = "Auth",
+                    Description = "用户登录",
+                    HttpMethod = "POST",
+                    RequestPath = "/api/v1/auth/login",
+                    StatusCode = StatusCodes.Status200OK,
+                    ClientIp = clientIp,
+                    UserAgent = Request.Headers.UserAgent.ToString(),
+                    OperatedAt = DateTime.UtcNow,
+                });
             }
 
             // Check password expiration

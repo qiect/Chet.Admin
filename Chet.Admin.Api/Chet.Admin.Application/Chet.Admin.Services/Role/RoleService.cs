@@ -45,7 +45,10 @@ public class RoleService : IRoleService
     public async Task<RoleDto> GetRoleByIdAsync(int id)
     {
         _logger.LogInformation("Getting role by id: {Id}", id);
-        var role = await _roleRepository.GetByIdAsync(id)
+        var dbContext = (AppDbContext)_unitOfWork.DbContext;
+        var role = await dbContext.Roles.AsNoTracking()
+            .Include(r => r.RoleDataScopeDepts)
+            .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new NotFoundException(nameof(RoleEntity), id);
         return _mapper.Map<RoleDto>(role);
     }
@@ -76,6 +79,7 @@ public class RoleService : IRoleService
             var dbContext = (AppDbContext)_unitOfWork.DbContext;
             var keyword = request.Keyword.Trim();
             var query = dbContext.Roles.AsNoTracking()
+                .Include(r => r.RoleDataScopeDepts)
                 .Where(r => r.Code.Contains(keyword) || r.Name.Contains(keyword));
 
             var totalCount = await query.CountAsync();
@@ -88,9 +92,16 @@ public class RoleService : IRoleService
             return new PagedResult<RoleDto>(roleDtos, request.PageNumber, request.PageSize, totalCount);
         }
 
-        var pagedRoles = await _roleRepository.GetPagedAsync(request);
-        var roleDtos2 = _mapper.Map<List<RoleDto>>(pagedRoles.Items);
-        return new PagedResult<RoleDto>(roleDtos2, request.PageNumber, request.PageSize, pagedRoles.Metadata.TotalCount);
+        var dbContext2 = (AppDbContext)_unitOfWork.DbContext;
+        var baseQuery = dbContext2.Roles.AsNoTracking().Include(r => r.RoleDataScopeDepts);
+        var totalCount2 = await baseQuery.CountAsync();
+        var items2 = await baseQuery
+            .Skip(request.Skip)
+            .Take(request.PageSize)
+            .ToListAsync();
+
+        var roleDtos2 = _mapper.Map<List<RoleDto>>(items2);
+        return new PagedResult<RoleDto>(roleDtos2, request.PageNumber, request.PageSize, totalCount2);
     }
 
     /// <summary>

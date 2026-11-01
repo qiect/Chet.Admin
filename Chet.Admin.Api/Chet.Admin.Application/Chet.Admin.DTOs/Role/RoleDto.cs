@@ -41,6 +41,11 @@ namespace Chet.Admin.DTOs.Role
         public string DataScope { get; set; } = "All";
 
         /// <summary>
+        /// 自定义数据权限的部门ID列表（仅当DataScope为Custom时有值）
+        /// </summary>
+        public List<int> CustomDeptIds { get; set; } = [];
+
+        /// <summary>
         /// 创建时间
         /// </summary>
         public DateTime CreatedAt { get; set; }

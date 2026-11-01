@@ -152,6 +152,11 @@ public class MenuService : IMenuService
     public async Task<MenuDto> CreateMenuAsync(MenuCreateDto dto)
     {
         _logger.LogInformation("Creating menu: {Name}", dto.Name);
+        if (dto.ParentId > 0 && await _menuRepository.GetByIdAsync(dto.ParentId) == null)
+        {
+            throw new BadRequestException("父级菜单不存在");
+        }
+
         var menu = _mapper.Map<MenuEntity>(dto);
         await _menuRepository.AddAsync(menu);
         await _menuRepository.SaveChangesAsync();
@@ -168,6 +173,33 @@ public class MenuService : IMenuService
         _logger.LogInformation("Updating menu: {Id}", id);
         var menu = await _menuRepository.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(MenuEntity), id);
+
+        // 校验父级，避免出现自引用或环导致树形结构无限递归
+        if (dto.ParentId is > 0)
+        {
+            var parentId = dto.ParentId.Value;
+            if (parentId == id)
+            {
+                throw new BadRequestException("不能将菜单自身设置为父级菜单");
+            }
+
+            var allMenus = (await _menuRepository.GetAllAsync()).ToList();
+            if (!allMenus.Any(m => m.Id == parentId))
+            {
+                throw new BadRequestException("父级菜单不存在");
+            }
+
+            var currentId = parentId;
+            while (currentId > 0)
+            {
+                if (currentId == id)
+                {
+                    throw new BadRequestException("不能将菜单移动到其子级菜单下");
+                }
+                currentId = allMenus.FirstOrDefault(m => m.Id == currentId)?.ParentId ?? 0;
+            }
+        }
+
         _mapper.Map(dto, menu);
         _menuRepository.Update(menu);
         await _menuRepository.SaveChangesAsync();
@@ -182,6 +214,14 @@ public class MenuService : IMenuService
         _logger.LogInformation("Deleting menu: {Id}", id);
         var menu = await _menuRepository.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(MenuEntity), id);
+
+        // 存在子菜单时禁止删除，否则子菜单会变成无法展示的孤儿节点
+        var allMenus = await _menuRepository.GetAllAsync();
+        if (allMenus.Any(m => m.ParentId == id))
+        {
+            throw new BadRequestException("请先删除该菜单下的子菜单");
+        }
+
         _menuRepository.Delete(menu);
         await _menuRepository.SaveChangesAsync();
     }

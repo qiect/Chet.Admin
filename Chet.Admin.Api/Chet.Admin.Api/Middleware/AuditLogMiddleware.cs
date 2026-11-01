@@ -13,28 +13,56 @@ public class AuditLogMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<AuditLogMiddleware> _logger;
 
-    // 模块名映射（控制器名 → 中文模块名）
+    // 模块编码映射（控制器名 → 前端可识别的模块编码）
     private static readonly Dictionary<string, string> ModuleMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { "users", "用户管理" },
-        { "roles", "角色管理" },
-        { "menus", "菜单管理" },
-        { "departments", "部门管理" },
-        { "dictionaries", "字典管理" },
-        { "auth", "认证授权" },
-        { "auditlogs", "审计日志" },
-        { "files", "文件管理" },
-        { "notifications", "通知管理" },
-        { "dashboard", "仪表盘" },
-        { "onlineusers", "在线用户" },
+        { "users", "User" },
+        { "roles", "Role" },
+        { "menus", "Menu" },
+        { "departments", "Department" },
+        { "dictionaries", "Dictionary" },
+        { "auth", "Auth" },
+        { "auditlogs", "AuditLog" },
+        { "files", "File" },
+        { "notifications", "Notification" },
+        { "dashboard", "Dashboard" },
+        { "onlineusers", "OnlineUser" },
     };
 
-    // 操作动作映射（HTTP 方法 → 中文动作）
+    // 模块中文名，仅用于生成可读的描述文本
+    private static readonly Dictionary<string, string> ModuleLabelMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "User", "用户管理" },
+        { "Role", "角色管理" },
+        { "Menu", "菜单管理" },
+        { "Department", "部门管理" },
+        { "Dictionary", "字典管理" },
+        { "Auth", "认证授权" },
+        { "AuditLog", "审计日志" },
+        { "File", "文件管理" },
+        { "Notification", "通知管理" },
+        { "Dashboard", "仪表盘" },
+        { "OnlineUser", "在线用户" },
+    };
+
+    // 操作动作映射（HTTP 方法 → 前端可识别的动作编码）
     private static readonly Dictionary<string, string> ActionMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { "POST", "新增" },
-        { "PUT", "修改" },
-        { "DELETE", "删除" },
+        { "POST", "Create" },
+        { "PUT", "Update" },
+        { "PATCH", "Update" },
+        { "DELETE", "Delete" },
+    };
+
+    // 动作中文名，仅用于生成可读的描述文本
+    private static readonly Dictionary<string, string> ActionLabelMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "Create", "新增" },
+        { "Update", "修改" },
+        { "Delete", "删除" },
+        { "Login", "登录" },
+        { "Logout", "退出登录" },
+        { "Register", "注册" },
     };
 
     /// <summary>
@@ -80,14 +108,21 @@ public class AuditLogMiddleware
         using var responseBody = new MemoryStream();
         context.Response.Body = responseBody;
 
-        await _next(context);
+        try
+        {
+            await _next(context);
+
+            // 正常返回：先把缓冲的响应写回原始流，异常时交给全局异常处理写响应
+            responseBody.Position = 0;
+            await responseBody.CopyToAsync(originalBodyStream);
+        }
+        finally
+        {
+            // 无论是否发生异常都要恢复响应流，否则异常处理器无法写出错误响应
+            context.Response.Body = originalBodyStream;
+        }
 
         stopwatch.Stop();
-
-        // Restore response body
-        responseBody.Position = 0;
-        await responseBody.CopyToAsync(originalBodyStream);
-        context.Response.Body = originalBodyStream;
 
         // 在请求作用域结束前同步取出所有需要的数据，避免在后台线程访问已释放的 HttpContext
         var userIdClaim = context.User.FindFirst(ClaimTypes.NameIdentifier);
@@ -95,18 +130,33 @@ public class AuditLogMiddleware
 
         if (userIdClaim == null) return; // 跳过未认证请求
 
-        var userId = int.Parse(userIdClaim.Value);
-        var userName = userNameClaim?.Value ?? $"用户{userIdClaim.Value}";
+        if (!int.TryParse(userIdClaim.Value, out var userId)) return;
+        var userName = userNameClaim?.Value ?? $"用户{userId}";
         var httpMethod = context.Request.Method;
         var statusCode = context.Response.StatusCode;
         var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "";
         var userAgent = context.Request.Headers.UserAgent.ToString();
 
-        // 提取模块名和动作（中文化）
+        // 提取模块编码和动作编码（与前端筛选/统计保持一致）
         var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var controllerName = segments.Length >= 3 ? segments[2] : "";
         var module = ModuleMap.TryGetValue(controllerName, out var m) ? m : controllerName;
+
         var action = ActionMap.TryGetValue(httpMethod, out var a) ? a : httpMethod;
+        var lastSegment = segments.Length > 0 ? segments[^1].ToLowerInvariant() : "";
+        if (controllerName.Equals("auth", StringComparison.OrdinalIgnoreCase))
+        {
+            action = lastSegment switch
+            {
+                "login" => "Login",
+                "logout" => "Logout",
+                "register" => "Register",
+                _ => action,
+            };
+        }
+
+        var moduleLabel = ModuleLabelMap.TryGetValue(module, out var ml) ? ml : module;
+        var actionLabel = ActionLabelMap.TryGetValue(action, out var al) ? al : action;
 
         // 截断过长的请求数据
         if (requestData != null && requestData.Length > 2000)
@@ -129,7 +179,7 @@ public class AuditLogMiddleware
                     UserName = userName,
                     Action = action,
                     Module = module,
-                    Description = $"{action}{module}",
+                    Description = $"{moduleLabel} - {actionLabel}",
                     HttpMethod = httpMethod,
                     RequestPath = path,
                     RequestData = requestData,

@@ -15,7 +15,9 @@ public class RbacMappingProfile : Profile
     public RbacMappingProfile()
     {
         // Role mappings
-        CreateMap<RoleEntity, RoleDto>();
+        CreateMap<RoleEntity, RoleDto>()
+            .ForMember(d => d.CustomDeptIds, opt => opt.MapFrom(s =>
+                s.RoleDataScopeDepts.Select(rd => rd.DepartmentId).ToList()));
         CreateMap<RoleCreateDto, RoleEntity>();
         CreateMap<RoleUpdateDto, RoleEntity>()
             .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));

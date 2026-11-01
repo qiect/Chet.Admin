@@ -277,7 +277,12 @@
       "Department": "部门",
       "Permission": "权限",
       "Dictionary": "字典",
-      "Auth": "认证"
+      "Auth": "认证",
+      "AuditLog": "审计日志",
+      "File": "文件",
+      "Notification": "通知",
+      "Dashboard": "仪表盘",
+      "OnlineUser": "在线用户"
     },
     "action": {
       "Create": "创建",

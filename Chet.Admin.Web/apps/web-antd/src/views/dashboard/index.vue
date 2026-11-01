@@ -172,15 +172,27 @@ function getActionIcon(action: string) {
 }
 
 const actionColorMap: Record<string, string> = {
-  Login: '#10b981',
-  Logout: '#6b7280',
-  Create: '#3b82f6',
-  Update: '#f59e0b',
-  Delete: '#ef4444',
+  Login: '#37C5FF',
+  Logout: '#8B93A7',
+  Create: '#7F84F1',
+  Update: '#C392F8',
+  Delete: '#F0738F',
 };
 
 function getActionColor(action: string) {
-  return actionColorMap[action] || '#6366f1';
+  return actionColorMap[action] || '#7F84F1';
+}
+
+function getActionLabel(action: string) {
+  const key = `system.auditLog.action.${action}`;
+  const label = $t(key as any);
+  return label === key ? action : label;
+}
+
+function getModuleLabel(module: string) {
+  const key = `system.auditLog.module.${module}`;
+  const label = $t(key as any);
+  return label === key ? module : label;
 }
 
 onMounted(async () => {
@@ -218,12 +230,12 @@ onUnmounted(() => {
 });
 
 const shortcuts = [
-  { icon: 'lucide:users', titleKey: 'dashboard.shortcuts.user.title', descKey: 'dashboard.shortcuts.user.desc', path: '/system/user', color: '#6366f1' },
-  { icon: 'lucide:shield', titleKey: 'dashboard.shortcuts.role.title', descKey: 'dashboard.shortcuts.role.desc', path: '/system/role', color: '#f59e0b' },
-  { icon: 'lucide:menu', titleKey: 'dashboard.shortcuts.menu.title', descKey: 'dashboard.shortcuts.menu.desc', path: '/system/menu', color: '#10b981' },
-  { icon: 'lucide:building', titleKey: 'dashboard.shortcuts.department.title', descKey: 'dashboard.shortcuts.department.desc', path: '/system/department', color: '#3b82f6' },
-  { icon: 'lucide:book-open', titleKey: 'dashboard.shortcuts.dictionary.title', descKey: 'dashboard.shortcuts.dictionary.desc', path: '/system/dictionary', color: '#8b5cf6' },
-  { icon: 'lucide:bell', titleKey: 'dashboard.shortcuts.notification.title', descKey: 'dashboard.shortcuts.notification.desc', path: '/system/notification', color: '#ef4444' },
+  { icon: 'lucide:users', titleKey: 'dashboard.shortcuts.user.title', descKey: 'dashboard.shortcuts.user.desc', path: '/system/user', color: '#7F84F1' },
+  { icon: 'lucide:shield', titleKey: 'dashboard.shortcuts.role.title', descKey: 'dashboard.shortcuts.role.desc', path: '/system/role', color: '#C392F8' },
+  { icon: 'lucide:menu', titleKey: 'dashboard.shortcuts.menu.title', descKey: 'dashboard.shortcuts.menu.desc', path: '/system/menu', color: '#37C5FF' },
+  { icon: 'lucide:building', titleKey: 'dashboard.shortcuts.department.title', descKey: 'dashboard.shortcuts.department.desc', path: '/system/department', color: '#6F9BF7' },
+  { icon: 'lucide:book-open', titleKey: 'dashboard.shortcuts.dictionary.title', descKey: 'dashboard.shortcuts.dictionary.desc', path: '/system/dictionary', color: '#A47CF3' },
+  { icon: 'lucide:bell', titleKey: 'dashboard.shortcuts.notification.title', descKey: 'dashboard.shortcuts.notification.desc', path: '/system/notification', color: '#2EB8E6' },
 ];
 
 function goPage(path: string) {
@@ -254,42 +266,42 @@ function goPage(path: string) {
 
     <!-- 统计卡片 -->
     <div class="stats-grid">
-      <div class="stat-card" style="--accent: #6366f1">
+      <div class="stat-card" style="--accent: #7F84F1">
         <div class="stat-icon"><IconifyIcon icon="lucide:users" width="24" /></div>
         <div class="stat-info">
           <div class="stat-value">{{ stats.userCount }}</div>
           <div class="stat-label">{{ $t('dashboard.stat.userCount') }}</div>
         </div>
       </div>
-      <div class="stat-card" style="--accent: #f59e0b">
+      <div class="stat-card" style="--accent: #C392F8">
         <div class="stat-icon"><IconifyIcon icon="lucide:shield" width="24" /></div>
         <div class="stat-info">
           <div class="stat-value">{{ stats.roleCount }}</div>
           <div class="stat-label">{{ $t('dashboard.stat.roleCount') }}</div>
         </div>
       </div>
-      <div class="stat-card" style="--accent: #10b981">
+      <div class="stat-card" style="--accent: #37C5FF">
         <div class="stat-icon"><IconifyIcon icon="lucide:menu" width="24" /></div>
         <div class="stat-info">
           <div class="stat-value">{{ stats.menuCount }}</div>
           <div class="stat-label">{{ $t('dashboard.stat.menuCount') }}</div>
         </div>
       </div>
-      <div class="stat-card" style="--accent: #3b82f6">
+      <div class="stat-card" style="--accent: #6F9BF7">
         <div class="stat-icon"><IconifyIcon icon="lucide:building" width="24" /></div>
         <div class="stat-info">
           <div class="stat-value">{{ stats.departmentCount }}</div>
           <div class="stat-label">{{ $t('dashboard.stat.departmentCount') }}</div>
         </div>
       </div>
-      <div class="stat-card" style="--accent: #ef4444">
+      <div class="stat-card" style="--accent: #A47CF3">
         <div class="stat-icon"><IconifyIcon icon="lucide:log-in" width="24" /></div>
         <div class="stat-info">
           <div class="stat-value">{{ stats.todayLoginCount }}</div>
           <div class="stat-label">{{ $t('dashboard.stat.todayLogin') }}</div>
         </div>
       </div>
-      <div class="stat-card" style="--accent: #8b5cf6">
+      <div class="stat-card" style="--accent: #2EB8E6">
         <div class="stat-icon"><IconifyIcon icon="lucide:activity" width="24" /></div>
         <div class="stat-info">
           <div class="stat-value">{{ stats.activeUserCount }}</div>
@@ -311,13 +323,13 @@ function goPage(path: string) {
             <defs>
               <!-- 曲线渐变 -->
               <linearGradient :id="`trend-line-${isDark ? 'dark' : 'light'}`" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" :stop-color="isDark ? '#818cf8' : '#6366f1'" />
-                <stop offset="100%" :stop-color="isDark ? '#22d3ee' : '#0ea5e9'" />
+                <stop offset="0%" :stop-color="isDark ? '#C392F8' : '#7F84F1'" />
+                <stop offset="100%" :stop-color="isDark ? '#37C5FF' : '#37C5FF'" />
               </linearGradient>
               <!-- 面积填充渐变 -->
               <linearGradient :id="`trend-area-${isDark ? 'dark' : 'light'}`" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" :stop-color="isDark ? 'rgba(129,140,248,0.35)' : 'rgba(99,102,241,0.28)'" />
-                <stop offset="100%" :stop-color="isDark ? 'rgba(129,140,248,0.02)' : 'rgba(99,102,241,0.02)'" />
+                <stop offset="0%" :stop-color="isDark ? 'rgba(195,146,248,0.34)' : 'rgba(127,132,241,0.30)'" />
+                <stop offset="100%" :stop-color="isDark ? 'rgba(195,146,248,0.02)' : 'rgba(127,132,241,0.02)'" />
               </linearGradient>
             </defs>
 
@@ -383,7 +395,7 @@ function goPage(path: string) {
                 :cx="pt.x"
                 :cy="pt.y"
                 r="4"
-                :fill="isDark ? '#22d3ee' : '#0ea5e9'"
+                :fill="isDark ? '#5FD3FF' : '#37C5FF'"
                 :stroke="isDark ? '#1e293b' : '#ffffff'"
                 stroke-width="2"
                 class="trend-dot"
@@ -416,7 +428,7 @@ function goPage(path: string) {
                 :y1="pt.y"
                 :x2="pt.x"
                 :y2="chartPaddingY + plotH"
-                :stroke="isDark ? '#22d3ee' : '#0ea5e9'"
+                :stroke="isDark ? '#5FD3FF' : '#37C5FF'"
                 stroke-width="1"
                 stroke-dasharray="2 3"
                 opacity="0"
@@ -455,8 +467,8 @@ function goPage(path: string) {
             <div class="log-content">
               <div class="log-main">
                 <span class="log-user">{{ log.userName }}</span>
-                <span class="log-action">{{ log.action }}</span>
-                <span class="log-module">{{ log.module }}</span>
+                <span class="log-action">{{ getActionLabel(log.action) }}</span>
+                <span class="log-module">{{ getModuleLabel(log.module) }}</span>
               </div>
               <div class="log-desc">{{ log.description }}</div>
             </div>
@@ -520,23 +532,23 @@ function goPage(path: string) {
   --text-muted: #9ca3af;
   --border-card: #f3f4f6;
   --border-card-hover: #e5e7eb;
-  --stat-icon-bg-opacity: 0.1;
+  --stat-icon-bg-opacity: 10%;
 
-  /* hero 主题变量（亮色）：柔和紫青光晕 + 干净渐变 */
+  /* hero 主题变量（亮色）：沿用 logo 紫 → 蓝紫 → 青三段渐变 */
   --hero-bg:
-    radial-gradient(ellipse 600px 300px at 85% -10%, rgba(167, 107, 235, 0.14) 0%, transparent 70%),
-    radial-gradient(ellipse 500px 280px at 15% 110%, rgba(42, 222, 255, 0.12) 0%, transparent 70%),
-    linear-gradient(135deg, #fafafe 0%, #f5f1fb 50%, #eef6fc 100%);
-  --hero-text: #1e1b2e;
-  --hero-subtitle: rgba(30, 27, 46, 0.6);
-  --hero-date: rgba(30, 27, 46, 0.5);
-  --hero-orb-1-color: rgba(167, 107, 235, 0.22);
-  --hero-orb-2-color: rgba(42, 222, 255, 0.18);
-  --hero-wave-color: #a76beb;
-  --hero-highlight-gradient: linear-gradient(120deg, #a76beb 0%, #6a9ce8 55%, #2adeff 100%);
-  --hero-time-color: #1e1b2e;
-  --hero-time-accent: #0891b2;
-  --hero-grid-line: rgba(30, 27, 46, 0.035);
+    radial-gradient(ellipse 600px 300px at 85% -10%, rgba(195, 146, 248, 0.16) 0%, transparent 70%),
+    radial-gradient(ellipse 500px 280px at 15% 110%, rgba(55, 197, 255, 0.13) 0%, transparent 70%),
+    linear-gradient(135deg, #fbfaff 0%, #f2f0fe 50%, #edf8ff 100%);
+  --hero-text: #1b1830;
+  --hero-subtitle: rgba(27, 24, 48, 0.6);
+  --hero-date: rgba(27, 24, 48, 0.5);
+  --hero-orb-1-color: rgba(195, 146, 248, 0.26);
+  --hero-orb-2-color: rgba(55, 197, 255, 0.2);
+  --hero-wave-color: #7f84f1;
+  --hero-highlight-gradient: linear-gradient(120deg, #c392f8 0%, #7f84f1 55%, #37c5ff 100%);
+  --hero-time-color: #1b1830;
+  --hero-time-accent: #0e93c9;
+  --hero-grid-line: rgba(27, 24, 48, 0.035);
 }
 
 /* ===== 暗色变量 ===== */
@@ -549,22 +561,22 @@ function goPage(path: string) {
   --text-muted: #64748b;
   --border-card: #334155;
   --border-card-hover: #475569;
-  --stat-icon-bg-opacity: 0.15;
+  --stat-icon-bg-opacity: 15%;
 
-  /* hero 主题变量（暗色）：深邃夜空 + 紫青光晕 */
+  /* hero 主题变量（暗色）：深邃夜空 + logo 紫青光晕 */
   --hero-bg:
-    radial-gradient(ellipse 600px 300px at 85% -10%, rgba(167, 107, 235, 0.28) 0%, transparent 70%),
-    radial-gradient(ellipse 500px 280px at 15% 110%, rgba(42, 222, 255, 0.22) 0%, transparent 70%),
-    linear-gradient(135deg, #16101f 0%, #1a1340 50%, #0f1f33 100%);
+    radial-gradient(ellipse 600px 300px at 85% -10%, rgba(195, 146, 248, 0.3) 0%, transparent 70%),
+    radial-gradient(ellipse 500px 280px at 15% 110%, rgba(55, 197, 255, 0.24) 0%, transparent 70%),
+    linear-gradient(135deg, #120f22 0%, #151240 50%, #0b1e31 100%);
   --hero-text: #f1f5f9;
   --hero-subtitle: rgba(241, 245, 249, 0.65);
   --hero-date: rgba(241, 245, 249, 0.5);
-  --hero-orb-1-color: rgba(200, 154, 240, 0.35);
-  --hero-orb-2-color: rgba(91, 232, 255, 0.3);
-  --hero-wave-color: #c89af0;
-  --hero-highlight-gradient: linear-gradient(120deg, #c89af0 0%, #a76beb 35%, #6a9ce8 65%, #2adeff 100%);
-  --hero-time-color: #5be8ff;
-  --hero-time-accent: #5be8ff;
+  --hero-orb-1-color: rgba(195, 146, 248, 0.38);
+  --hero-orb-2-color: rgba(55, 197, 255, 0.32);
+  --hero-wave-color: #c392f8;
+  --hero-highlight-gradient: linear-gradient(120deg, #e2c9ff 0%, #c392f8 35%, #7f84f1 65%, #37c5ff 100%);
+  --hero-time-color: #5fd3ff;
+  --hero-time-accent: #5fd3ff;
   --hero-grid-line: rgba(255, 255, 255, 0.02);
 }
 
@@ -775,7 +787,7 @@ function goPage(path: string) {
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) var(--stat-icon-bg-opacity-percent, 10%), transparent);
+  background: color-mix(in srgb, var(--accent) var(--stat-icon-bg-opacity), transparent);
   color: var(--accent);
   display: flex;
   align-items: center;
@@ -836,7 +848,7 @@ function goPage(path: string) {
 }
 
 .card-title-icon {
-  color: #3b82f6;
+  color: #7f84f1;
 }
 
 .card-subtitle {
@@ -1066,7 +1078,7 @@ function goPage(path: string) {
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--shortcut-color) var(--stat-icon-bg-opacity-percent, 10%), transparent);
+  background: color-mix(in srgb, var(--shortcut-color) var(--stat-icon-bg-opacity), transparent);
   color: var(--shortcut-color);
   flex-shrink: 0;
   position: relative;
