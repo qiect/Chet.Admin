@@ -1,6 +1,6 @@
 {
   "name": "chet-rename",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Chet.Admin 项目重命名工具，一键替换所有命名风格",
   "type": "module",
   "bin": {
@@ -11,6 +11,7 @@
   },
   "scripts": {
     "start": "node bin.mjs",
-    "dry-run": "node bin.mjs --dry-run"
+    "dry-run": "node bin.mjs --dry-run",
+    "test": "node --test test/rename.test.mjs"
   }
 }

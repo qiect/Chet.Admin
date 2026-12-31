@@ -3,8 +3,8 @@
  *
  * 执行顺序（避免路径失效）：
  *   1. 扫描所有待处理文件
- *   2. 替换文件内容（此时路径还没变，引用不会断）
- *   3. 重命名文件（.csproj / .db / .slnx 等）
+ *   2. 分析并写入文件内容替换（此时路径还没变，引用不会断）
+ *   3. 重命名文件（.csproj / .slnx / .db 等）
  *   4. 重命名文件夹（从最深的叶子目录向根目录逐层改）
  */
 import { promises as fs } from 'node:fs';
@@ -15,20 +15,25 @@ import path from 'node:path';
 /** 跳过的目录名（构建产物 / 版本控制 / 依赖 / 工具自身） */
 const SKIP_DIRS = new Set([
   'node_modules', 'bin', 'obj', '.git', '.vs', 'dist',
-  '.turbo', '.cache', 'coverage', 'tools',
+  '.turbo', '.cache', 'coverage', 'tools', 'logs',
 ]);
 
 /** 待处理的文件扩展名白名单 */
 const INCLUDE_EXTENSIONS = new Set([
   '.cs', '.csproj', '.slnx', '.sln', '.json', '.env',
   '.vue', '.ts', '.tsx', '.js', '.mjs', '.md', '.yml', '.yaml',
-  '.html', '.config', '.xml', '.sh', '.dockerfile',
+  '.html', '.config', '.xml', '.sh', '.svg', '.snap', '.dockerfile',
 ]);
 
 /** 无扩展名但需要处理的特殊文件名 */
 const INCLUDE_FILENAMES = new Set([
-  'Dockerfile', 'dockerfile', '.env.development', '.env.production',
+  'Dockerfile', 'dockerfile', '.env', '.env.development', '.env.production',
   '.env.analyze', '.gitignore', '.dockerignore',
+]);
+
+/** 不处理的锁文件（体积大且不应被改写） */
+const SKIP_FILENAMES = new Set([
+  'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'npm-shrinkwrap.json',
 ]);
 
 /**
@@ -36,6 +41,7 @@ const INCLUDE_FILENAMES = new Set([
  */
 function shouldInclude(filePath) {
   const basename = path.basename(filePath);
+  if (SKIP_FILENAMES.has(basename)) return false;
   if (INCLUDE_FILENAMES.has(basename)) return true;
   const ext = path.extname(filePath).toLowerCase();
   return INCLUDE_EXTENSIONS.has(ext);
@@ -84,38 +90,68 @@ export async function scanFiles(rootDir) {
 
 // ─── 内容替换 ────────────────────────────────────────────────
 
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
- * 对单个文件内容执行所有替换
+ * 把替换表编译为单遍正则，长 token 优先匹配。
+ * 单遍替换的意义：新名称里即使包含旧 token 的片段，也不会被二次替换。
+ * @param {Array<[string,string]>} replacements
+ * @returns {{regex: RegExp, map: Map<string,string>} | null}
+ */
+export function compileReplacements(replacements) {
+  const effective = (replacements ?? [])
+    .filter(([oldToken, newToken]) => oldToken && oldToken !== newToken)
+    .sort((a, b) => b[0].length - a[0].length);
+  if (effective.length === 0) return null;
+
+  const map = new Map();
+  for (const [oldToken, newToken] of effective) {
+    if (!map.has(oldToken)) map.set(oldToken, newToken);
+  }
+  const pattern = [...map.keys()].map(escapeRegExp).join('|');
+  return { regex: new RegExp(pattern, 'g'), map };
+}
+
+/**
+ * 对单个文件内容执行所有替换（单遍，无级联）
  * @param {string} content   原始内容
- * @param {Array<[string,string]>} replacements  替换映射表
+ * @param {Array<[string,string]> | {regex: RegExp, map: Map<string,string>} | null} replacements
  * @returns {{content: string, changed: boolean, matchCount: number}}
  */
 export function replaceContent(content, replacements) {
-  let result = content;
-  let matchCount = 0;
-
-  for (const [oldToken, newToken] of replacements) {
-    if (result.includes(oldToken)) {
-      const count = result.split(oldToken).length - 1;
-      result = result.split(oldToken).join(newToken);
-      matchCount += count;
-    }
+  const compiled = Array.isArray(replacements) || replacements === null
+    ? compileReplacements(replacements)
+    : replacements;
+  if (!compiled || !content) {
+    return { content, changed: false, matchCount: 0 };
   }
+
+  let matchCount = 0;
+  const result = content.replace(compiled.regex, (matched) => {
+    matchCount++;
+    return compiled.map.get(matched);
+  });
 
   return { content: result, changed: matchCount > 0, matchCount };
 }
 
 /**
- * 批量替换文件内容
- * @param {string[]} files  文件路径列表
- * @param {Array<[string,string]>} replacements  替换映射表
- * @param {boolean} dryRun  只报告不写入
- * @returns {Promise<{changedFiles: number, totalMatches: number, details: Array}>}
+ * 分析所有文件的内容替换（不写入），返回执行计划
+ * @param {string[]} files
+ * @param {Array<[string,string]>} replacements
+ * @returns {Promise<{changedFiles: number, totalMatches: number, details: Array<{file: string, matchCount: number}>, pending: Array<{file: string, content: string}>}>}
  */
-export async function replaceAllFiles(files, replacements, dryRun = false) {
-  let changedFiles = 0;
-  let totalMatches = 0;
+export async function planReplacements(files, replacements) {
+  const compiled = compileReplacements(replacements);
   const details = [];
+  const pending = [];
+  let totalMatches = 0;
+
+  if (!compiled) {
+    return { changedFiles: 0, totalMatches: 0, details, pending };
+  }
 
   for (const filePath of files) {
     let content;
@@ -124,40 +160,74 @@ export async function replaceAllFiles(files, replacements, dryRun = false) {
     } catch {
       continue; // 二进制文件或无权限，跳过
     }
+    if (content.includes('\u0000')) continue; // 二进制内容
 
-    const { content: newContent, changed, matchCount } = replaceContent(content, replacements);
+    const { content: newContent, changed, matchCount } = replaceContent(content, compiled);
     if (!changed) continue;
 
-    changedFiles++;
     totalMatches += matchCount;
     details.push({ file: filePath, matchCount });
-
-    if (!dryRun) {
-      await fs.writeFile(filePath, newContent, 'utf-8');
-    }
+    pending.push({ file: filePath, content: newContent });
   }
 
-  return { changedFiles, totalMatches, details };
+  return { changedFiles: pending.length, totalMatches, details, pending };
+}
+
+/**
+ * 写入已分析好的替换计划
+ * @param {{pending: Array<{file: string, content: string}>}} plan
+ * @returns {Promise<number>} 写入的文件数
+ */
+export async function applyReplacementPlan(plan) {
+  let written = 0;
+  for (const { file, content } of plan.pending) {
+    await fs.writeFile(file, content, 'utf-8');
+    written++;
+  }
+  return written;
+}
+
+/**
+ * 批量替换文件内容（分析 + 可选写入）
+ * @param {string[]} files  文件路径列表
+ * @param {Array<[string,string]>} replacements  替换映射表
+ * @param {boolean} dryRun  只报告不写入
+ * @returns {Promise<{changedFiles: number, totalMatches: number, details: Array}>}
+ */
+export async function replaceAllFiles(files, replacements, dryRun = false) {
+  const plan = await planReplacements(files, replacements);
+  if (!dryRun) {
+    await applyReplacementPlan(plan);
+  }
+  return {
+    changedFiles: plan.changedFiles,
+    totalMatches: plan.totalMatches,
+    details: plan.details,
+  };
 }
 
 // ─── 文件 / 文件夹重命名 ─────────────────────────────────────
+
+function applyName(name, compiled) {
+  if (!compiled) return name;
+  return name.replace(compiled.regex, (matched) => compiled.map.get(matched));
+}
 
 /**
  * 对文件名（basename）执行替换，保持目录路径不变
  * 目录路径的变化由 executeDirRenames 处理，避免目录不存在导致 rename 失败
  * @param {string} filePath  原始路径
- * @param {Array<[string,string]>} replacements  替换映射表
+ * @param {Array<[string,string]> | {regex: RegExp, map: Map<string,string>} | null} replacements
  * @returns {string}  替换文件名后的路径（目录不变）
  */
 function replaceFileNameOnly(filePath, replacements) {
+  const compiled = Array.isArray(replacements) || replacements === null
+    ? compileReplacements(replacements)
+    : replacements;
+  if (!compiled) return filePath;
   const dir = path.dirname(filePath);
   const oldName = path.basename(filePath);
-  let newName = oldName;
-  for (const [oldToken, newToken] of replacements) {
-    if (newName.includes(oldToken)) {
-      newName = newName.split(oldToken).join(newToken);
-    }
-  }
+  const newName = applyName(oldName, compiled);
   return newName === oldName ? filePath : path.join(dir, newName);
 }
 
@@ -169,9 +239,10 @@ function replaceFileNameOnly(filePath, replacements) {
  * @returns {Array<{from: string, to: string}>}
  */
 export function collectFileRenames(files, replacements) {
+  const compiled = compileReplacements(replacements);
   const renames = [];
   for (const filePath of files) {
-    const newPath = replaceFileNameOnly(filePath, replacements);
+    const newPath = replaceFileNameOnly(filePath, compiled);
     if (newPath !== filePath) {
       renames.push({ from: filePath, to: newPath });
     }
@@ -186,7 +257,9 @@ export function collectFileRenames(files, replacements) {
  * @returns {Promise<Array<{from: string, to: string}>>}  按深度降序排列（叶子优先）
  */
 export async function collectDirRenames(rootDir, replacements) {
+  const compiled = compileReplacements(replacements);
   const dirsToRename = [];
+  if (!compiled) return dirsToRename;
 
   async function walk(dir) {
     let entries;
@@ -201,11 +274,7 @@ export async function collectDirRenames(rootDir, replacements) {
       const fullPath = path.join(dir, entry.name);
       await walk(fullPath); // 先递归子目录（保证叶子优先收集）
 
-      // 检查当前目录名是否含目标 token
-      let newName = entry.name;
-      for (const [oldToken, newToken] of replacements) {
-        newName = newName.split(oldToken).join(newToken);
-      }
+      const newName = applyName(entry.name, compiled);
       if (newName !== entry.name) {
         dirsToRename.push({ from: fullPath, to: path.join(dir, newName) });
       }
@@ -217,40 +286,35 @@ export async function collectDirRenames(rootDir, replacements) {
   return dirsToRename;
 }
 
-/**
- * 执行文件重命名
- * @param {Array<{from:string,to:string}>} renames
- * @param {boolean} dryRun
- */
-export async function executeFileRenames(renames, dryRun = false) {
-  if (dryRun) return renames.length;
-  let count = 0;
+async function executeRenames(renames, kind) {
+  let renamed = 0;
+  const failures = [];
   for (const { from, to } of renames) {
     try {
       await fs.rename(from, to);
-      count++;
+      renamed++;
     } catch (e) {
-      console.error(`  文件重命名失败: ${from} -> ${to}\n  ${e.message}`);
+      failures.push({ from, to, error: e.message });
+      console.error(`  ${kind}重命名失败: ${from} -> ${to}\n  ${e.message}`);
     }
   }
-  return count;
+  return { renamed, failures };
+}
+
+/**
+ * 执行文件重命名
+ * @param {Array<{from:string,to:string}>} renames
+ * @returns {Promise<{renamed: number, failures: Array<{from:string,to:string,error:string}>}>}
+ */
+export async function executeFileRenames(renames) {
+  return executeRenames(renames, '文件');
 }
 
 /**
  * 执行文件夹重命名（叶子优先，避免父目录先改导致子路径失效）
  * @param {Array<{from:string,to:string}>} renames  已按深度降序排列
- * @param {boolean} dryRun
+ * @returns {Promise<{renamed: number, failures: Array<{from:string,to:string,error:string}>}>}
  */
-export async function executeDirRenames(renames, dryRun = false) {
-  if (dryRun) return renames.length;
-  let count = 0;
-  for (const { from, to } of renames) {
-    try {
-      await fs.rename(from, to);
-      count++;
-    } catch (e) {
-      console.error(`  文件夹重命名失败: ${from} -> ${to}\n  ${e.message}`);
-    }
-  }
-  return count;
+export async function executeDirRenames(renames) {
+  return executeRenames(renames, '文件夹');
 }

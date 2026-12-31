@@ -1,50 +1,49 @@
 /**
  * 编译校验：替换完成后跑 dotnet build 确认无断裂
  */
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
+
+async function listSlnx(dir) {
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    return entries
+      .filter((e) => e.isFile() && e.name.endsWith('.slnx'))
+      .map((e) => path.join(dir, e.name))
+      .sort();
+  } catch {
+    return [];
+  }
+}
 
 /**
- * 查找后端 slnx 文件
+ * 查找后端 slnx 文件（只返回真实存在的路径）
  * @param {string} rootDir  项目根目录
  * @returns {Promise<string|null>}
  */
 export async function findSlnx(rootDir) {
-  const candidates = [
-    path.join(rootDir, 'apps', 'backend', 'Chet.Admin.slnx'),
-  ];
-
-  // 如果已重命名，通配查找
-  try {
-    const backendDir = path.join(rootDir, 'apps', 'backend');
-    const entries = await fs.readdir(backendDir, { withFileTypes: true });
-    for (const e of entries) {
-      if (e.isFile() && e.name.endsWith('.slnx')) {
-        return path.join(backendDir, e.name);
-      }
-    }
-  } catch {
-    // 目录可能已重命名，尝试在根目录下查找
+  // 优先 apps/backend，其次根目录（兼容旧布局）
+  for (const dir of [path.join(rootDir, 'apps', 'backend'), rootDir]) {
+    const found = await listSlnx(dir);
+    if (found.length > 0) return found[0];
   }
 
   // 兜底：递归查找第一个 .slnx
-  try {
-    const result = await findFirst(rootDir, '.slnx');
-    if (result) return result;
-  } catch {
-    // ignore
-  }
-
-  return candidates[0] ?? null;
+  return findFirst(rootDir, '.slnx');
 }
 
 async function findFirst(dir, ext, depth = 0) {
   if (depth > 3) return null;
-  const entries = await fs.readdir(dir, { withFileTypes: true });
+  let entries;
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
   for (const e of entries) {
     if (e.isFile() && e.name.endsWith(ext)) {
       return path.join(dir, e.name);
@@ -60,20 +59,27 @@ async function findFirst(dir, ext, depth = 0) {
 }
 
 /**
- * 运行 dotnet build 校验
+ * 运行 dotnet build 校验（以退出码判断成败，避免依赖本地化输出文案）
  * @param {string} slnxPath
- * @returns {Promise<{success: boolean, output: string}>}
+ * @returns {Promise<{success: boolean, output: string, unavailable?: boolean}>}
  */
 export async function validateDotnetBuild(slnxPath) {
   try {
-    const { stdout, stderr } = await execAsync(
-      `dotnet build "${slnxPath}" -c Debug --nologo -v minimal`,
-      { maxBuffer: 10 * 1024 * 1024, cwd: path.dirname(slnxPath) },
+    const { stdout, stderr } = await execFileAsync(
+      'dotnet',
+      ['build', slnxPath, '-c', 'Debug', '--nologo', '-v', 'minimal'],
+      { maxBuffer: 10 * 1024 * 1024, cwd: path.dirname(slnxPath), windowsHide: true },
     );
-    const output = (stdout + stderr).trim();
-    const success = output.includes('已成功生成') || output.includes('Build succeeded') || output.includes('0 个错误');
-    return { success, output };
+    return { success: true, output: `${stdout}${stderr}`.trim() };
   } catch (e) {
-    return { success: false, output: (e.stdout || '') + (e.stderr || '') + (e.message || '') };
+    if (e.code === 'ENOENT') {
+      return { success: false, unavailable: true, output: '未找到 dotnet 命令，请确认已安装 .NET SDK 并加入 PATH' };
+    }
+    const output = [e.stdout, e.stderr, e.message]
+      .filter(Boolean)
+      .map((part) => String(part))
+      .join('\n')
+      .trim();
+    return { success: false, output };
   }
 }
