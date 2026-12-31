@@ -53,6 +53,8 @@ dotnet ef database update `
 
 ## 测试
 
+测试目录按业务模块组织，具体约定见 [`tests/README.md`](tests/README.md)。
+
 ```powershell
 dotnet build .\Chet.Admin.Backend.slnx -p:NuGetAudit=false -m:1
 dotnet test .\tests\Chet.Admin.ArchitectureTests\Chet.Admin.ArchitectureTests.csproj -p:NuGetAudit=false

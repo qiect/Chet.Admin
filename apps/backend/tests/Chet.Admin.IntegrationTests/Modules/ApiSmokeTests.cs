@@ -15,6 +15,7 @@ public sealed class ApiSmokeTests : IClassFixture<ApiSmokeTests.ApiFactory>
     public ApiSmokeTests(ApiFactory factory)
     {
         _client = factory.CreateClient();
+        _client.DefaultRequestHeaders.Add("X-Forwarded-For", "api-smoke-test");
     }
 
     [Fact]
