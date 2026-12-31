@@ -7,8 +7,14 @@ using Moq;
 
 namespace Chet.Admin.UnitTests.Modules.Audit;
 
+/// <summary>
+/// 审计日志服务单元测试，验证审计日志写入失败时的异常隔离与容错行为。
+/// </summary>
 public sealed class AuditLogServiceTests
 {
+    /// <summary>
+    /// 验证映射或持久化审计日志过程中抛出异常时，<c>LogAsync</c> 应吞掉异常且不向外抛出，以免影响主业务流程。
+    /// </summary>
     [Fact]
     public async Task LogAsync_should_not_throw_when_audit_persistence_fails()
     {

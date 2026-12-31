@@ -18,7 +18,14 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("提供部门管理相关的API接口")]
 public class DepartmentsController : ControllerBase
 {
+    /// <summary>
+    /// 部门业务服务，负责部门查询、树形组装与增删改操作
+    /// </summary>
     private readonly IDepartmentService _departmentService;
+
+    /// <summary>
+    /// 日志记录器，用于记录控制器层的操作与异常信息
+    /// </summary>
     private readonly ILogger<DepartmentsController> _logger;
 
     /// <summary>

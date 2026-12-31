@@ -88,6 +88,9 @@ namespace Chet.Admin.Infrastructure.Caching
     /// </remarks>
     public class NoOpCacheService : ICacheService
     {
+        /// <summary>
+        /// 日志记录器，用于记录每次缓存调用的调试信息
+        /// </summary>
         private readonly ILogger<NoOpCacheService> _logger;
 
         /// <summary>

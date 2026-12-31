@@ -216,6 +216,9 @@ namespace Chet.Admin.UnitTests.Modules.Identity
             _mockCacheService.Verify(x => x.RemoveByPatternAsync(CacheKeys.Users.Pattern), Times.Once);
         }
 
+        /// <summary>
+        /// 验证更新用户时若目标邮箱已被其他用户占用，应抛出 <see cref="BadRequestException"/>，且不会持久化任何修改。
+        /// </summary>
         [Fact]
         public async Task UpdateUserAsync_WithDuplicateEmail_ThrowsBadRequestException()
         {

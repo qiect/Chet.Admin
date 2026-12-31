@@ -10,6 +10,10 @@ namespace Chet.Admin.Application.Mappings;
 /// </summary>
 public static class MappingConfiguration
 {
+    /// <summary>
+    /// 创建 Mapster 类型映射配置，默认按属性名精确匹配并忽略空值，同时注册用户与角色的显式映射规则。
+    /// </summary>
+    /// <returns>可复用的 Mapster 映射配置实例</returns>
     public static TypeAdapterConfig Create()
     {
         var config = new TypeAdapterConfig();

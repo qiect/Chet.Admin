@@ -19,7 +19,14 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("提供菜单管理相关的API接口")]
 public class MenusController : ControllerBase
 {
+    /// <summary>
+    /// 菜单业务服务，负责菜单的查询、树形组装与增删改操作
+    /// </summary>
     private readonly IMenuService _menuService;
+
+    /// <summary>
+    /// 日志记录器，用于记录控制器层的操作与异常信息
+    /// </summary>
     private readonly ILogger<MenusController> _logger;
 
     /// <summary>

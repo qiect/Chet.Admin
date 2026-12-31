@@ -8,8 +8,14 @@ using Moq;
 
 namespace Chet.Admin.UnitTests.Modules.SystemSettings;
 
+/// <summary>
+/// 数据字典服务单元测试，验证按字典类型查询字典项时的仓储调用与 DTO 映射行为。
+/// </summary>
 public sealed class DictionaryServiceTests
 {
+    /// <summary>
+    /// 验证按字典类型查询字典项时应调用仓储一次，并返回经映射器转换的字典 DTO 集合且保留字典值。
+    /// </summary>
     [Fact]
     public async Task GetByDictType_should_return_mapped_dictionary_items()
     {

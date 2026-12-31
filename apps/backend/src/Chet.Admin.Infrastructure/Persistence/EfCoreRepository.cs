@@ -46,7 +46,14 @@ namespace Chet.Admin.Infrastructure.Persistence
     /// </remarks>
     public class EfCoreRepository<T> : IRepository<T> where T : class
     {
+        /// <summary>
+        /// 数据库上下文实例，供派生仓储共享同一请求内的变更跟踪状态
+        /// </summary>
         protected readonly AppDbContext _dbContext;
+
+        /// <summary>
+        /// 当前实体类型对应的数据集，封装通用查询与增删改操作
+        /// </summary>
         protected readonly DbSet<T> _dbSet;
 
         /// <summary>

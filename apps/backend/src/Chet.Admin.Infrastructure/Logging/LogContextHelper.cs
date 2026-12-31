@@ -164,9 +164,20 @@ public static class LogContextHelper
     /// </summary>
     private class DisposableStack : IDisposable
     {
+        /// <summary>
+        /// 按入栈顺序保存的属性作用域，释放时逆序逐个释放
+        /// </summary>
         private readonly Stack<IDisposable> _disposables;
+
+        /// <summary>
+        /// 是否已释放，避免重复释放属性作用域
+        /// </summary>
         private bool _disposed;
         
+        /// <summary>
+        /// 初始化一次性释放栈的新实例
+        /// </summary>
+        /// <param name="disposables">已入栈的属性作用域集合，释放时按后进先出顺序逐个释放</param>
         public DisposableStack(Stack<IDisposable> disposables)
         {
             _disposables = disposables;

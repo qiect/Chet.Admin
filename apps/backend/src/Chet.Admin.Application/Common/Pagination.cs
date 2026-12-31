@@ -5,7 +5,14 @@ namespace Chet.Admin.Application.Common;
 /// </summary>
 public class PagedRequest
 {
+    /// <summary>
+    /// 默认每页大小
+    /// </summary>
     private const int DefaultPageSize = 20;
+
+    /// <summary>
+    /// 每页大小上限
+    /// </summary>
     private const int MaxPageSizeLimit = 100;
 
     /// <summary>

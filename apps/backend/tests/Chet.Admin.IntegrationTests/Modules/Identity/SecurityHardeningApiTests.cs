@@ -5,17 +5,33 @@ using System.Text.Json;
 
 namespace Chet.Admin.IntegrationTests.Modules.Identity;
 
+/// <summary>
+/// 身份安全加固集成测试，验证公开注册接口已下线、普通用户数据隔离与越权拦截、注销令牌失效以及弱密码修改被拒绝等安全策略。
+/// </summary>
 public sealed class SecurityHardeningApiTests : IClassFixture<ApiSmokeTests.ApiFactory>
 {
+    /// <summary>
+    /// 测试应用工厂，用于按需获取管理员令牌并创建测试客户端。
+    /// </summary>
     private readonly ApiSmokeTests.ApiFactory _factory;
+
+    /// <summary>
+    /// 由应用工厂创建的 HTTP 客户端，用于发起安全相关请求。
+    /// </summary>
     private readonly HttpClient _client;
 
+    /// <summary>
+    /// 注入测试应用工厂并创建独立的 HTTP 客户端。
+    /// </summary>
     public SecurityHardeningApiTests(ApiSmokeTests.ApiFactory factory)
     {
         _factory = factory;
         _client = factory.CreateClient();
     }
 
+    /// <summary>
+    /// 验证向公开注册接口提交注册请求时应被拒绝，返回 404 或 405 而非成功创建用户。
+    /// </summary>
     [Fact]
     public async Task Public_register_endpoint_should_be_removed()
     {
@@ -31,6 +47,9 @@ public sealed class SecurityHardeningApiTests : IClassFixture<ApiSmokeTests.ApiF
             $"Unexpected status code: {response.StatusCode}");
     }
 
+    /// <summary>
+    /// 验证普通用户登录后查询用户分页时仅能看到自身一条记录，且执行删除用户或分配角色等管理员操作时应返回 403。
+    /// </summary>
     [Fact]
     public async Task Normal_user_should_only_see_self_and_be_denied_admin_actions()
     {
@@ -59,6 +78,9 @@ public sealed class SecurityHardeningApiTests : IClassFixture<ApiSmokeTests.ApiF
         Assert.Equal(HttpStatusCode.Forbidden, rolesResponse.StatusCode);
     }
 
+    /// <summary>
+    /// 验证注销后访问令牌立即失效：注销前访问当前用户接口应成功，注销后同一访问令牌返回 401，且使用已吊销令牌刷新也返回 401。
+    /// </summary>
     [Fact]
     public async Task Logout_should_revoke_access_and_refresh_tokens()
     {
@@ -88,6 +110,9 @@ public sealed class SecurityHardeningApiTests : IClassFixture<ApiSmokeTests.ApiF
         Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
     }
 
+    /// <summary>
+    /// 验证管理员提交不符合复杂度策略的新密码（长度不足 5 位）修改密码时，接口应返回 400 拒绝请求。
+    /// </summary>
     [Fact]
     public async Task Change_password_with_weak_password_should_be_rejected()
     {
@@ -106,12 +131,18 @@ public sealed class SecurityHardeningApiTests : IClassFixture<ApiSmokeTests.ApiF
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    /// <summary>
+    /// 使用指定凭据登录并仅返回访问令牌。
+    /// </summary>
     private async Task<string> LoginAsync(string email, string password)
     {
         var (accessToken, _) = await LoginPairAsync(email, password);
         return accessToken;
     }
 
+    /// <summary>
+    /// 使用指定凭据调用登录接口并返回访问令牌与刷新令牌，响应非成功状态码时抛出异常。
+    /// </summary>
     private async Task<(string AccessToken, string RefreshToken)> LoginPairAsync(string email, string password)
     {
         using var response = await _client.PostAsync(

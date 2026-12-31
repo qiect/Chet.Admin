@@ -59,10 +59,29 @@ namespace Chet.Admin.Application.Modules.Identity.Services;
 /// </remarks>
 public class JwtService : IJwtService
 {
+    /// <summary>
+    /// 应用配置，用于读取 JWT 签名密钥、发行者、受众及令牌有效期
+    /// </summary>
     private readonly AppSettings _appSettings;
+
+    /// <summary>
+    /// 用户仓储，用于查询用户并保存刷新令牌摘要
+    /// </summary>
     private readonly IUserRepository _userRepository;
+
+    /// <summary>
+    /// 角色仓储，用于查询用户角色编码
+    /// </summary>
     private readonly IRoleRepository _roleRepository;
+
+    /// <summary>
+    /// 菜单仓储，用于查询用户权限编码
+    /// </summary>
     private readonly IMenuRepository _menuRepository;
+
+    /// <summary>
+    /// 日志记录器
+    /// </summary>
     private readonly ILogger<JwtService> _logger;
 
     /// <summary>
@@ -220,51 +239,11 @@ public class JwtService : IJwtService
     }
 
     /// <summary>
-    /// 使用刷新令牌获取新的令牌对（Token Refresh Flow）
-    /// <para>
-    /// 完整的令牌刷新流程：
-    /// <list type="number">
-    ///   <item><description>从过期的Access Token中解析用户身份（不验证过期时间）</description></item>
-    ///   <item><description>根据用户ID查询数据库获取用户信息</description></item>
-    ///   <item><description>验证Refresh Token的有效性：
-    ///     <list type="bullet">
-    ///       <item>用户必须存在</item>
-    ///       <item>Refresh Token必须与数据库中的值匹配</item>
-    ///       <item>Refresh Token未过期</item>
-    ///     </list>
-    ///   </description></item>
-    ///   <item><description>生成全新的Access Token和Refresh Token</description></item>
-    ///   <item><description>将新Refresh Token持久化到数据库</description></item>
-    ///   <item><description>返回新的令牌对给客户端</description></item>
-    /// </list>
-    /// </para>
-    /// 
-    /// <para>安全机制 - Refresh Token Rotation：</para>
-    /// <para>
-    /// 每次成功刷新后都会生成新的Refresh Token并使旧的失效。
-    /// 这可以防止Refresh Token被窃取后的长期滥用，
-    /// 因为窃取的Token只能使用一次就会被替换掉。
-    /// </para>
+    /// 根据 JWT 配置创建 HMAC-SHA256 对称签名密钥。
     /// </summary>
-    /// <param name="accessToken">
-    /// 当前（可能已过期）的访问令牌，
-    /// 用于从中提取用户身份信息（Sub声明包含用户ID）
-    /// </param>
-    /// <param name="refreshToken">
-    /// 刷新令牌，必须与数据库中存储的值完全匹配且未过期
-    /// </param>
-    /// <returns>
-    /// 包含全新Access Token和Refresh Token的数据传输对象
-    /// </returns>
-    /// <exception cref="SecurityTokenException">
-    /// 当以下情况之一发生时抛出：
-    /// <list type="bullet">
-    ///   <item><description>Access Token无效或签名错误</description></item>
-    ///   <item><description>用户不存在或已被删除</description></item>
-    ///   <item><description>Refresh Token与数据库记录不匹配</description></item>
-    ///   <item><description>Refresh Token已过期</description></item>
-    /// </list>
-    /// </exception>
+    /// <param name="jwtSettings">JWT 配置，提供 <see cref="JwtSettings.SecretKey"/> 对称密钥。</param>
+    /// <returns>用于 JWT 签名与验签的对称安全密钥。</returns>
+    /// <exception cref="InvalidOperationException">密钥未配置或长度不足 32 个字符时抛出。</exception>
     private static SymmetricSecurityKey CreateSigningKey(JwtSettings jwtSettings)
     {
         var secret = jwtSettings.SecretKey;
@@ -276,6 +255,18 @@ public class JwtService : IJwtService
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
     }
 
+    /// <summary>
+    /// 使用刷新令牌换取新的令牌对：校验访问令牌签名与用户身份，比对刷新令牌摘要及过期时间，
+    /// 校验通过后轮换新的访问令牌和刷新令牌，并持久化新刷新令牌的摘要与过期时间。
+    /// </summary>
+    /// <param name="accessToken">当前访问令牌，允许已过期，但必须签名有效且包含合法的用户 ID</param>
+    /// <param name="refreshToken">刷新令牌原文，必须与用户记录中保存的摘要一致且未过期</param>
+    /// <returns>包含新的访问令牌和刷新令牌原文的令牌对</returns>
+    /// <exception cref="UnauthorizedAccessException">令牌为空、访问令牌无效、用户不存在、刷新令牌不匹配或已过期时抛出</exception>
+    /// <exception cref="InvalidOperationException">JWT 签名密钥未配置或长度不足 32 个字符时抛出</exception>
+    /// <remarks>
+    /// 采用刷新令牌轮换机制：每次刷新成功后旧刷新令牌立即失效，数据库中仅保存新刷新令牌的 SHA-256 摘要。
+    /// </remarks>
     public async Task<JwtTokenDto> RefreshTokenAsync(string accessToken, string refreshToken)
     {
         _logger.LogInformation("Refreshing token");

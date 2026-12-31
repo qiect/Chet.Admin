@@ -40,7 +40,14 @@ namespace Chet.Admin.Api.Middleware;
 /// </remarks>
 public class LogContextMiddleware
 {
+    /// <summary>
+    /// 请求管道中的下一个中间件委托。
+    /// </summary>
     private readonly RequestDelegate _next;
+
+    /// <summary>
+    /// 日志记录器，用于记录请求开始与完成信息。
+    /// </summary>
     private readonly ILogger<LogContextMiddleware> _logger;
 
     /// <summary>

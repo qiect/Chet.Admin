@@ -8,6 +8,10 @@ namespace Chet.Admin.Api.Configurations;
 /// </summary>
 public static class FluentValidationConfiguration
 {
+    /// <summary>
+    /// 配置模型验证失败时的响应行为，将 <c>ModelState</c> 中的错误按字段聚合为统一格式的 400 JSON 响应。
+    /// </summary>
+    /// <param name="services">依赖注入服务集合。</param>
     public static void ConfigureFluentValidation(this IServiceCollection services)
     {
         services.Configure<ApiBehaviorOptions>(options =>

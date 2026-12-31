@@ -13,10 +13,27 @@ namespace Chet.Admin.Application.Modules.SystemSettings.Services;
 /// </summary>
 public class NotificationService : INotificationService
 {
+    /// <summary>
+    /// 应用数据库上下文，用于读写通知、通知接收者及用户数据。
+    /// </summary>
     private readonly IApplicationDbContext _dbContext;
+
+    /// <summary>
+    /// 对象映射器，用于在通知实体与数据传输对象之间转换。
+    /// </summary>
     private readonly IMapper _mapper;
+
+    /// <summary>
+    /// 日志记录器，用于记录通知操作日志。
+    /// </summary>
     private readonly ILogger<NotificationService> _logger;
 
+    /// <summary>
+    /// 初始化通知服务的新实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="mapper">对象映射器。</param>
+    /// <param name="logger">日志记录器。</param>
     public NotificationService(IApplicationDbContext dbContext, IMapper mapper, ILogger<NotificationService> logger)
     {
         _dbContext = dbContext;

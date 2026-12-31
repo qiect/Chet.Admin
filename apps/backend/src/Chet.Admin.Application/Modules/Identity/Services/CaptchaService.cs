@@ -3,12 +3,34 @@ using Microsoft.Extensions.Logging;
 
 namespace Chet.Admin.Application.Modules.Identity.Services;
 
+/// <summary>
+/// 验证码服务，基于内存缓存生成并校验一次性图形验证码。
+/// </summary>
+/// <remarks>
+/// 验证码以 captcha:{Id} 为键缓存在内存中，有效期 5 分钟，校验后立即失效；服务以单例方式注册。
+/// </remarks>
 public class CaptchaService
 {
+    /// <summary>
+    /// 内存缓存实例，用于存储验证码
+    /// </summary>
     private readonly IMemoryCache _cache;
+
+    /// <summary>
+    /// 日志记录器
+    /// </summary>
     private readonly ILogger<CaptchaService> _logger;
+
+    /// <summary>
+    /// 验证码字符集，剔除了 0、O、1、I、l 等易混淆字符
+    /// </summary>
     private const string Chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 
+    /// <summary>
+    /// 初始化验证码服务
+    /// </summary>
+    /// <param name="cache">内存缓存实例</param>
+    /// <param name="logger">日志记录器</param>
     public CaptchaService(IMemoryCache cache, ILogger<CaptchaService> logger)
     {
         _cache = cache;

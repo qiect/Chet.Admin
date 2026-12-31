@@ -330,6 +330,20 @@ public class UsersController : ControllerBase
         return Ok(ApiResponse.Ok(null, "Roles assigned successfully"));
     }
 
+    /// <summary>
+    /// 解锁因多次登录失败而被锁定的用户账户
+    /// </summary>
+    /// <remarks>
+    /// 清除指定用户的登录失败计数与锁定状态，使其可以立即重新登录。
+    /// 需要具备 system:user:update 权限。
+    /// 
+    /// 请求示例：
+    /// 
+    ///     POST /api/v1/users/1/unlock
+    ///     Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+    /// </remarks>
+    /// <param name="id">要解锁的用户唯一标识符</param>
+    /// <returns>200 解锁成功</returns>
     [HttpPost("{id}/unlock")]
     [RequirePermission("system:user:update")]
     public async Task<IActionResult> UnlockUser(int id)
@@ -338,6 +352,14 @@ public class UsersController : ControllerBase
         return Ok(ApiResponse.Ok(null, "User unlocked successfully"));
     }
 
+    /// <summary>
+    /// 从当前请求的JWT Claims中解析用户ID
+    /// </summary>
+    /// <remarks>
+    /// 优先读取 NameIdentifier 声明，若不存在则回退读取 JWT 的 sub 声明；
+    /// 声明缺失或无法解析为整数时返回 null，由调用方决定如何处理。
+    /// </remarks>
+    /// <returns>解析成功时返回用户ID，否则返回 null</returns>
     private int? GetUserId()
     {
         var claim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)

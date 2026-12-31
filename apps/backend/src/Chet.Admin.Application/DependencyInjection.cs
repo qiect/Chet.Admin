@@ -17,8 +17,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chet.Admin.Application;
 
+/// <summary>
+/// 应用层依赖注入扩展，集中注册映射配置、验证器、缓存及应用服务实现。
+/// </summary>
 public static class DependencyInjection
 {
+    /// <summary>
+    /// 向服务容器注册应用层依赖。服务实现按生命周期注册：映射器、在线用户服务与验证码服务为单例，其余业务服务为作用域服务。
+    /// </summary>
+    /// <param name="services">待扩展的服务集合</param>
+    /// <returns>注入完成后的服务集合，便于链式调用</returns>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddSingleton(MappingConfiguration.Create());

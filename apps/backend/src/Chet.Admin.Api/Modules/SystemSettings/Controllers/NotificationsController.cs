@@ -18,7 +18,14 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("通知公告管理")]
 public class NotificationsController : ControllerBase
 {
+    /// <summary>
+    /// 通知业务服务，负责通知的发布、查询、已读标记与删除
+    /// </summary>
     private readonly INotificationService _notificationService;
+
+    /// <summary>
+    /// 日志记录器，用于记录控制器层的操作与异常信息
+    /// </summary>
     private readonly ILogger<NotificationsController> _logger;
 
     /// <summary>

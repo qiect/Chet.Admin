@@ -18,7 +18,14 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("提供字典管理相关的API接口")]
 public class DictionariesController : ControllerBase
 {
+    /// <summary>
+    /// 字典业务服务，负责字典及字典项的查询与增删改操作
+    /// </summary>
     private readonly IDictionaryService _dictionaryService;
+
+    /// <summary>
+    /// 日志记录器，用于记录控制器层的操作与异常信息
+    /// </summary>
     private readonly ILogger<DictionariesController> _logger;
 
     /// <summary>

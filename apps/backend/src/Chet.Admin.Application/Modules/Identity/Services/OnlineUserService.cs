@@ -17,7 +17,14 @@ namespace Chet.Admin.Application.Modules.Identity.Services;
 /// </remarks>
 public class OnlineUserService : IOnlineUserService
 {
+    /// <summary>
+    /// 日志记录器
+    /// </summary>
     private readonly ILogger<OnlineUserService> _logger;
+
+    /// <summary>
+    /// 当前在线用户记录：Key=用户ID，Value=在线信息
+    /// </summary>
     private static readonly ConcurrentDictionary<int, OnlineUserDto> _onlineUsers = new();
 
     /// <summary>
@@ -30,6 +37,10 @@ public class OnlineUserService : IOnlineUserService
     /// </summary>
     private static readonly TimeSpan _blacklistRetention = TimeSpan.FromHours(2);
 
+    /// <summary>
+    /// 初始化在线用户服务
+    /// </summary>
+    /// <param name="logger">日志记录器</param>
     public OnlineUserService(ILogger<OnlineUserService> logger)
     {
         _logger = logger;

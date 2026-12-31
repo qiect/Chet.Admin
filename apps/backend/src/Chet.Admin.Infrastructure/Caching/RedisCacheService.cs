@@ -69,7 +69,14 @@ namespace Chet.Admin.Infrastructure.Caching
     /// </remarks>
     public class RedisCacheService : ICacheService
     {
+        /// <summary>
+        /// Redis 数据库操作接口，用于执行键值读写、删除与存在性检查
+        /// </summary>
         private readonly IDatabase _database;
+
+        /// <summary>
+        /// 日志记录器，用于记录缓存操作日志与异常信息
+        /// </summary>
         private readonly ILogger<RedisCacheService> _logger;
 
         /// <summary>

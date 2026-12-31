@@ -55,6 +55,9 @@ public static class SwaggerConfiguration
 /// </summary>
 internal sealed class ConfigureSwaggerOptions : IConfigureOptions<SwaggerGenOptions>
 {
+    /// <summary>
+    /// API 版本描述提供者，用于枚举已注册的 API 版本并生成对应文档。
+    /// </summary>
     private readonly IApiVersionDescriptionProvider _provider;
 
     /// <summary>
@@ -108,6 +111,11 @@ internal sealed class ConfigureSwaggerOptions : IConfigureOptions<SwaggerGenOpti
         options.EnableAnnotations();
     }
 
+    /// <summary>
+    /// 为指定 API 版本创建 Swagger 文档元信息；已弃用的版本会在描述后追加弃用标记。
+    /// </summary>
+    /// <param name="description">API 版本描述，提供版本号及弃用状态。</param>
+    /// <returns>对应版本的 OpenAPI 文档信息。</returns>
     private static OpenApiInfo CreateInfoForApiVersion(ApiVersionDescription description)
     {
         var info = new OpenApiInfo

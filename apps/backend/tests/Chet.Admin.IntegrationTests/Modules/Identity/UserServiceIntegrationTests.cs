@@ -28,6 +28,9 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
         private readonly AppDbContext _dbContext;              // 数据库上下文
         private readonly IUserService _userService;            // 用户服务实例
         private readonly IUserRepository _userRepository;      // 用户存储库实例
+        /// <summary>
+        /// 测试用当前用户上下文，用于控制数据权限判定时的当前用户标识及管理员身份。
+        /// </summary>
         private readonly TestCurrentUser _currentUser = new();
 
         /// <summary>
@@ -295,6 +298,9 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
             _currentUser.UserId = userId;
         }
 
+        /// <summary>
+        /// 释放数据库上下文、服务容器与内存 SQLite 连接，避免测试资源泄漏。
+        /// </summary>
         public void Dispose()
         {
             _dbContext?.Dispose();
@@ -311,41 +317,65 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
     /// </summary>
     public class NoOpCacheService : ICacheService
     {
+        /// <summary>
+        /// 始终返回默认值，模拟缓存未命中。
+        /// </summary>
         public Task<T> GetAsync<T>(string key)
         {
             return Task.FromResult(default(T)!);
         }
 
+        /// <summary>
+        /// 空操作，不写入任何缓存。
+        /// </summary>
         public Task SetAsync<T>(string key, T value, TimeSpan? expiry = null)
         {
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        /// 空操作，不删除任何缓存项。
+        /// </summary>
         public Task RemoveAsync(string key)
         {
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        /// 空操作，不按模式移除缓存项。
+        /// </summary>
         public Task RemoveByPatternAsync(string pattern)
         {
             return Task.CompletedTask;
         }
 
+        /// <summary>
+        /// 始终返回 false，表示缓存项不存在。
+        /// </summary>
         public Task<bool> ExistsAsync(string key)
         {
             return Task.FromResult(false);
         }
 
+        /// <summary>
+        /// 始终返回空数组，表示无匹配的缓存键。
+        /// </summary>
         public Task<string[]> GetKeysByPatternAsync(string pattern)
         {
             return Task.FromResult(Array.Empty<string>());
         }
 
+        /// <summary>
+        /// 直接调用工厂方法生成值，不读写缓存。
+        /// </summary>
         public async Task<T> GetOrCreateAsync<T>(string key, Func<Task<T>> factory, TimeSpan? expiry = null)
         {
             return await factory();
         }
 
+        /// <summary>
+        /// 始终返回 true，表示缓存连接可用。
+        /// </summary>
         public Task<bool> PingAsync()
         {
             return Task.FromResult(true);

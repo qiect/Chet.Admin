@@ -19,7 +19,14 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("文件管理")]
 public class FilesController : ControllerBase
 {
+    /// <summary>
+    /// 文件业务服务，负责文件列表查询、上传、下载与删除
+    /// </summary>
     private readonly IFileService _fileService;
+
+    /// <summary>
+    /// 日志记录器，用于记录控制器层的操作与异常信息
+    /// </summary>
     private readonly ILogger<FilesController> _logger;
 
     /// <summary>

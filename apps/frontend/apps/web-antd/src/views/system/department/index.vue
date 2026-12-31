@@ -151,27 +151,3 @@ function onDelete(row: any) {
     </Grid>
   </Page>
 </template>
-
-<style lang="scss" scoped>
-:deep(.vxe-tree--btn-wrapper) {
-  .vxe-tree-icon {
-    color: hsl(var(--muted-foreground));
-    transition: all 0.2s ease;
-
-    &:hover {
-      color: hsl(var(--primary));
-    }
-  }
-}
-
-:deep(.vxe-tree-cell) {
-  .vxe-tree-wrapper {
-    align-items: center;
-  }
-}
-
-/* 树形节点 hover 效果 */
-:deep(.vxe-body--row) {
-  transition: background-color 0.2s ease;
-}
-</style>

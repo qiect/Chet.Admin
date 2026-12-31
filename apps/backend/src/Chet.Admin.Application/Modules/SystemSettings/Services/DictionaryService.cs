@@ -13,11 +13,33 @@ namespace Chet.Admin.Application.Modules.SystemSettings.Services;
 /// </summary>
 public class DictionaryService : IDictionaryService
 {
+    /// <summary>
+    /// 字典仓储，用于字典实体的查询与持久化。
+    /// </summary>
     private readonly IDictionaryRepository _dictionaryRepository;
+
+    /// <summary>
+    /// 工作单元，提供数据库上下文与统一保存能力。
+    /// </summary>
     private readonly IUnitOfWork _unitOfWork;
+
+    /// <summary>
+    /// 对象映射器，用于在字典实体与数据传输对象之间转换。
+    /// </summary>
     private readonly IMapper _mapper;
+
+    /// <summary>
+    /// 日志记录器，用于记录字典操作日志。
+    /// </summary>
     private readonly ILogger<DictionaryService> _logger;
 
+    /// <summary>
+    /// 初始化字典服务的新实例。
+    /// </summary>
+    /// <param name="dictionaryRepository">字典仓储。</param>
+    /// <param name="unitOfWork">工作单元。</param>
+    /// <param name="mapper">对象映射器。</param>
+    /// <param name="logger">日志记录器。</param>
     public DictionaryService(
         IDictionaryRepository dictionaryRepository,
         IUnitOfWork unitOfWork,

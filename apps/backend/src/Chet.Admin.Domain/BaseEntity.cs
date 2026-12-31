@@ -5,6 +5,7 @@ namespace Chet.Admin.Domain;
 /// </summary>
 public abstract class BaseEntity
 {
+    /// <summary>实体主键，由数据库自增生成。</summary>
     public int Id { get; set; }
 
     /// <summary>首次写入数据库的时间（UTC）。</summary>

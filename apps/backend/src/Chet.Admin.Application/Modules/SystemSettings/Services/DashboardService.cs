@@ -14,9 +14,21 @@ namespace Chet.Admin.Application.Modules.SystemSettings.Services;
 /// </summary>
 public class DashboardService : IDashboardService
 {
+    /// <summary>
+    /// 应用数据库上下文，用于统计用户、角色、菜单、部门数量及查询审计日志。
+    /// </summary>
     private readonly IApplicationDbContext _dbContext;
+
+    /// <summary>
+    /// 日志记录器，用于记录仪表盘服务的运行日志。
+    /// </summary>
     private readonly ILogger<DashboardService> _logger;
 
+    /// <summary>
+    /// 初始化仪表盘服务的新实例。
+    /// </summary>
+    /// <param name="dbContext">应用数据库上下文。</param>
+    /// <param name="logger">日志记录器。</param>
     public DashboardService(IApplicationDbContext dbContext, ILogger<DashboardService> logger)
     {
         _dbContext = dbContext;

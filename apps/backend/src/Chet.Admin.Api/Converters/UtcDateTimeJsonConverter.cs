@@ -13,6 +13,13 @@ namespace Chet.Admin.Api.Converters;
 /// </summary>
 public class UtcDateTimeJsonConverter : JsonConverter<DateTime>
 {
+    /// <summary>
+    /// 读取 JSON 中的 DateTime 值并统一转换为 UTC：未携带时区的裸时间按 UTC 处理，带时区偏移的转换为 UTC。
+    /// </summary>
+    /// <param name="reader">读取 JSON 令牌的读取器。</param>
+    /// <param name="typeToConvert">目标类型，此处为 <see cref="DateTime"/>。</param>
+    /// <param name="options">当前序列化选项。</param>
+    /// <returns>Kind 为 <see cref="DateTimeKind.Utc"/> 的 DateTime 值。</returns>
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         var value = reader.GetDateTime();
@@ -22,6 +29,12 @@ public class UtcDateTimeJsonConverter : JsonConverter<DateTime>
             : value.ToUniversalTime();
     }
 
+    /// <summary>
+    /// 将 DateTime 统一转换为 UTC 后写入 JSON，输出带 <c>Z</c> 后缀的 ISO 8601 字符串。
+    /// </summary>
+    /// <param name="writer">写入 JSON 的写入器。</param>
+    /// <param name="value">待序列化的时间值，未指定时区的值视为 UTC。</param>
+    /// <param name="options">当前序列化选项。</param>
     public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
     {
         // 统一输出为 UTC 带 Z 后缀

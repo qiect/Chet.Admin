@@ -45,6 +45,18 @@ namespace Chet.Admin.Infrastructure;
 /// </remarks>
 public static class DatabaseInitializationExtensions
 {
+    /// <summary>
+    /// 初始化数据库：应用待处理的迁移并按需播种初始数据
+    /// </summary>
+    /// <remarks>
+    /// 在独立的DI作用域内解析 <c>AppDbContext</c> 并执行迁移；迁移成功后，
+    /// 当 <paramref name="seedData"/> 为 true 时调用内部播种逻辑写入基础数据，否则跳过播种。
+    /// 迁移失败时会记录错误日志并原样抛出异常，由启动流程决定是否终止。
+    /// </remarks>
+    /// <param name="services">应用程序的根服务提供器</param>
+    /// <param name="seedData">是否在迁移后播种初始数据，默认为 true</param>
+    /// <returns>表示异步初始化过程的任务</returns>
+    /// <exception cref="Exception">应用数据库迁移过程中发生错误时抛出（记录日志后重新抛出）</exception>
     public static async Task InitializeDatabaseAsync(this IServiceProvider services, bool seedData = true)
     {
         using var scope = services.CreateScope();

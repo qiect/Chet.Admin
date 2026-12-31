@@ -18,8 +18,19 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("在线用户管理")]
 public class OnlineUsersController : ControllerBase
 {
+    /// <summary>
+    /// 在线用户服务，维护在线用户列表并提供强制下线能力
+    /// </summary>
     private readonly IOnlineUserService _onlineUserService;
+
+    /// <summary>
+    /// 工作单元，用于在强制下线时清除用户的刷新令牌
+    /// </summary>
     private readonly IUnitOfWork _unitOfWork;
+
+    /// <summary>
+    /// 日志记录器，用于记录强制下线等操作信息
+    /// </summary>
     private readonly ILogger<OnlineUsersController> _logger;
 
     /// <summary>

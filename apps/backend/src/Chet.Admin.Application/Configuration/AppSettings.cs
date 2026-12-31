@@ -24,8 +24,20 @@ namespace Chet.Admin.Application.Configuration
         /// 密码策略配置设置
         /// </summary>
         public PasswordPolicySettings? PasswordPolicy { get; set; }
+
+        /// <summary>
+        /// 文件存储配置设置
+        /// </summary>
         public StorageSettings? Storage { get; set; }
+
+        /// <summary>
+        /// 验证码配置设置
+        /// </summary>
         public CaptchaSettings? Captcha { get; set; }
+
+        /// <summary>
+        /// 登录锁定配置设置
+        /// </summary>
         public LoginLockoutSettings? LoginLockout { get; set; }
     }
 
@@ -127,19 +139,41 @@ namespace Chet.Admin.Application.Configuration
         public bool RequireSpecialChar { get; set; } = false;
     }
 
+    /// <summary>
+    /// 文件存储配置设置类
+    /// </summary>
     public class StorageSettings
     {
+        /// <summary>
+        /// 上传文件的存储目录，相对路径基于应用当前工作目录解析，默认为 data/uploads
+        /// </summary>
         public string UploadsPath { get; set; } = "data/uploads";
     }
 
+    /// <summary>
+    /// 验证码配置设置类
+    /// </summary>
     public class CaptchaSettings
     {
+        /// <summary>
+        /// 是否启用验证码校验，默认为 true
+        /// </summary>
         public bool Enabled { get; set; } = true;
     }
 
+    /// <summary>
+    /// 登录锁定配置设置类
+    /// </summary>
     public class LoginLockoutSettings
     {
+        /// <summary>
+        /// 连续登录失败达到该次数后锁定账户，默认为 5
+        /// </summary>
         public int MaxFailCount { get; set; } = 5;
+
+        /// <summary>
+        /// 账户锁定时长（分钟），默认为 15
+        /// </summary>
         public int LockMinutes { get; set; } = 15;
     }
 }

@@ -18,6 +18,9 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("仪表盘数据")]
 public class DashboardController : ControllerBase
 {
+    /// <summary>
+    /// 仪表盘服务，负责汇总统计数据、趋势数据与最近操作记录
+    /// </summary>
     private readonly IDashboardService _dashboardService;
 
     /// <summary>

@@ -18,7 +18,14 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("操作日志管理")]
 public class AuditLogsController : ControllerBase
 {
+    /// <summary>
+    /// 操作日志业务服务，负责日志的分页查询与按时间批量清理
+    /// </summary>
     private readonly IAuditLogService _auditLogService;
+
+    /// <summary>
+    /// 日志记录器，用于记录控制器层的操作与异常信息
+    /// </summary>
     private readonly ILogger<AuditLogsController> _logger;
 
     /// <summary>

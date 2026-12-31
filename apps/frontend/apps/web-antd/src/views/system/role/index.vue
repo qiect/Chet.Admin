@@ -3,7 +3,7 @@ import type { VbenFormSchema } from '#/adapter/form';
 import type { VxeTableGridColumns, VxeTableGridOptions } from '#/adapter/vxe-table';
 
 import { Page, useVbenModal } from '@vben/common-ui';
-import { ListTree, Pencil, Plus, Trash2 } from '@vben/icons';
+import { ChevronRight, ListTree, Pencil, Plus, Trash2 } from '@vben/icons';
 import { useAccess } from '@vben/access';
 import { formatDateTime } from '@vben/utils';
 
@@ -24,7 +24,7 @@ import { getMenuTreeApi } from '#/api/system/menu';
 import { pathToI18nKey } from '#/api/core/menu';
 import { getDeptTreeApi } from '#/api/system/department';
 import { $t } from '#/locales';
-import { ref } from 'vue';
+import { h, ref } from 'vue';
 
 const { hasAccessByCodes } = useAccess();
 
@@ -192,6 +192,47 @@ const assignLoading = ref(false);
 const assignRoleId = ref(0);
 const treeData = ref<TreeNode[]>([]);
 const checkedKeys = ref<number[]>([]);
+const expandedKeys = ref<number[]>([]);
+
+// 收集树节点所有 key，用于异步加载后默认全部展开
+function collectTreeKeys(nodes: TreeNode[]): number[] {
+  return nodes.flatMap((node) => [
+    node.key,
+    ...(node.children ? collectTreeKeys(node.children) : []),
+  ]);
+}
+
+// 树节点展开图标：使用细线箭头替代默认实心三角
+function renderSwitcherIcon(props: any) {
+  if (props.isLeaf) return null;
+  return h(ChevronRight, {
+    class: ['size-4 transition-transform duration-200', { 'rotate-90': props.expanded }],
+  });
+}
+
+// 获取当前勾选的菜单 key 列表（checkStrictly 下 Tree 可能回传对象）
+function getCheckedKeyList(): number[] {
+  const val = checkedKeys.value as
+    | number[]
+    | { checked: number[]; halfChecked: number[] };
+  return Array.isArray(val) ? val : (val?.checked ?? []);
+}
+
+// 点击节点文案区域切换勾选状态
+function toggleCheck(key: number) {
+  const keys = getCheckedKeyList();
+  checkedKeys.value = keys.includes(key)
+    ? keys.filter((item) => item !== key)
+    : [...keys, key];
+}
+
+function expandAllTrees() {
+  expandedKeys.value = collectTreeKeys(treeData.value);
+}
+
+function collapseAllTrees() {
+  expandedKeys.value = [];
+}
 
 // 构建菜单树数据
 function buildMenuTree(menus: any[]): TreeNode[] {
@@ -235,6 +276,8 @@ const [AssignModal, assignModalApi] = useVbenModal({
         ]);
 
         treeData.value = buildMenuTree(menus || []);
+        // 数据异步加载，需手动设置展开节点，default-expand-all 对异步数据不生效
+        expandedKeys.value = collectTreeKeys(treeData.value);
 
         // 回显已分配的菜单
         checkedKeys.value = (roleMenuList || []).map((m: any) => m.id);
@@ -268,15 +311,32 @@ function onDelete(row: any) {
             <span class="text-xs">{{ $t('system.role.modals.assignMenuAlert') }}</span>
           </template>
         </Alert>
-        <Tree
-          v-model:checkedKeys="checkedKeys"
-          :tree-data="treeData"
-          checkable
-          :check-strictly="true"
-          default-expand-all
-          :selectable="false"
-          :field-names="{ key: 'key', title: 'title', children: 'children' }"
-        />
+        <div class="assign-menu-tree">
+          <div class="mb-1 flex items-center justify-end gap-3 text-xs">
+            <button type="button" class="tree-action-btn" @click="expandAllTrees">
+              {{ $t('system.common.actions.expandAll') }}
+            </button>
+            <button type="button" class="tree-action-btn" @click="collapseAllTrees">
+              {{ $t('system.common.actions.collapseAll') }}
+            </button>
+          </div>
+          <Tree
+            v-model:checkedKeys="checkedKeys"
+            v-model:expandedKeys="expandedKeys"
+            :tree-data="treeData"
+            :show-line="{ showLeafIcon: false }"
+            block-node
+            checkable
+            :check-strictly="true"
+            :selectable="false"
+            :switcher-icon="renderSwitcherIcon"
+            :field-names="{ key: 'key', title: 'title', children: 'children' }"
+          >
+            <template #title="{ key, title }">
+              <span class="tree-node-label" @click.stop="toggleCheck(key)">{{ title }}</span>
+            </template>
+          </Tree>
+        </div>
       </Spin>
     </AssignModal>
     <Grid :table-title="$t('system.role.tableTitle')">
@@ -295,3 +355,103 @@ function onDelete(row: any) {
     </Grid>
   </Page>
 </template>
+
+<style lang="scss" scoped>
+.assign-menu-tree {
+  max-height: 60vh;
+  padding: 2px 2px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 3px;
+  }
+
+  :deep(.ant-tree) {
+    background: transparent;
+  }
+
+  .tree-action-btn {
+    color: hsl(var(--muted-foreground));
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: hsl(var(--primary));
+    }
+  }
+
+  :deep(.ant-tree-treenode) {
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    transition: background-color 0.15s ease;
+  }
+
+  :deep(.ant-tree-treenode:hover) {
+    background-color: hsl(var(--accent-hover));
+  }
+
+  :deep(.ant-tree-switcher) {
+    color: hsl(var(--muted-foreground));
+  }
+
+  :deep(.ant-tree-switcher:not(.ant-tree-switcher-noop)) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  :deep(.ant-tree-switcher:not(.ant-tree-switcher-noop):hover) {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--accent));
+  }
+
+  :deep(.ant-tree-checkbox) {
+    margin-block: 0;
+    margin-inline-end: 8px;
+  }
+
+  :deep(.ant-tree-node-content-wrapper) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 4px;
+    line-height: 28px;
+    cursor: pointer;
+    background: transparent !important;
+    transition: none;
+  }
+
+  :deep(.ant-tree-title) {
+    flex: 1;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  :deep(.tree-node-label) {
+    display: block;
+    width: 100%;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  :deep(.ant-tree-show-line .ant-tree-indent-unit::before),
+  :deep(.ant-tree-show-line .ant-tree-switcher-leaf-line::before) {
+    border-inline-end-color: hsl(var(--border));
+  }
+
+  :deep(.ant-tree-show-line .ant-tree-switcher-leaf-line::after) {
+    border-bottom-color: hsl(var(--border));
+  }
+}
+</style>

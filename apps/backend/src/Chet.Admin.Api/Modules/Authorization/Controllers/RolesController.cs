@@ -18,7 +18,14 @@ namespace Chet.Admin.Api.Controllers;
 [SwaggerTag("提供角色管理相关的API接口")]
 public class RolesController : ControllerBase
 {
+    /// <summary>
+    /// 角色业务服务，负责角色 CRUD、菜单授权与数据权限维护
+    /// </summary>
     private readonly IRoleService _roleService;
+
+    /// <summary>
+    /// 日志记录器，用于记录控制器层的操作与异常信息
+    /// </summary>
     private readonly ILogger<RolesController> _logger;
 
     /// <summary>

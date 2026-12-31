@@ -106,8 +106,19 @@ namespace Chet.Admin.Infrastructure.Persistence
     /// </remarks>
     public class UnitOfWork : IUnitOfWork
     {
+        /// <summary>
+        /// 数据库上下文，所有仓储共享该实例以保证同一事务边界
+        /// </summary>
         private readonly AppDbContext _context;
+
+        /// <summary>
+        /// 当前活动事务，未开启事务时为 null
+        /// </summary>
         private IDbContextTransaction? _transaction;
+
+        /// <summary>
+        /// 是否已释放资源，用于防止重复释放事务
+        /// </summary>
         private bool _disposed = false;
 
         /// <summary>

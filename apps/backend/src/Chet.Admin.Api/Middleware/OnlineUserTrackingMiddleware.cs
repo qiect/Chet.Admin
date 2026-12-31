@@ -8,6 +8,9 @@ namespace Chet.Admin.Api.Middleware;
 /// </summary>
 public class OnlineUserTrackingMiddleware
 {
+    /// <summary>
+    /// 请求管道中的下一个中间件委托。
+    /// </summary>
     private readonly RequestDelegate _next;
 
     /// <summary>
