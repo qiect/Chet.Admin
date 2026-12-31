@@ -111,7 +111,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Department.DepartmentEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -179,7 +179,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Dictionary.DictionaryEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.SystemSettings.DictionaryEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -243,7 +243,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.File.FileEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Files.FileEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -301,7 +301,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Menu.MenuEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.MenuEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -396,7 +396,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Notification.NotificationEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.SystemSettings.NotificationEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -449,7 +449,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Notification.NotificationRecipientEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.SystemSettings.NotificationRecipientEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -486,7 +486,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.RoleDataScopeDeptEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleDataScopeDeptEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -514,7 +514,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.RoleEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -571,7 +571,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.RoleMenuEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleMenuEntity", b =>
                 {
                     b.Property<int>("RoleId")
                         .HasColumnType("INTEGER");
@@ -589,7 +589,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.UserRoleEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserRoleEntity", b =>
                 {
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
@@ -607,7 +607,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.User.UserEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserEntity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -703,29 +703,29 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Department.DepartmentEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
                 {
-                    b.HasOne("Chet.Admin.Domain.Department.DepartmentEntity", null)
+                    b.HasOne("Chet.Admin.Domain.Organization.DepartmentEntity", null)
                         .WithMany("Children")
                         .HasForeignKey("DepartmentEntityId");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Menu.MenuEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.MenuEntity", b =>
                 {
-                    b.HasOne("Chet.Admin.Domain.Menu.MenuEntity", null)
+                    b.HasOne("Chet.Admin.Domain.Identity.MenuEntity", null)
                         .WithMany("Children")
                         .HasForeignKey("MenuEntityId");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.RoleDataScopeDeptEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleDataScopeDeptEntity", b =>
                 {
-                    b.HasOne("Chet.Admin.Domain.Department.DepartmentEntity", "Department")
+                    b.HasOne("Chet.Admin.Domain.Organization.DepartmentEntity", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Chet.Admin.Domain.Role.RoleEntity", "Role")
+                    b.HasOne("Chet.Admin.Domain.Identity.RoleEntity", "Role")
                         .WithMany("RoleDataScopeDepts")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -736,15 +736,15 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.RoleMenuEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleMenuEntity", b =>
                 {
-                    b.HasOne("Chet.Admin.Domain.Menu.MenuEntity", "Menu")
+                    b.HasOne("Chet.Admin.Domain.Identity.MenuEntity", "Menu")
                         .WithMany("RoleMenus")
                         .HasForeignKey("MenuId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Chet.Admin.Domain.Role.RoleEntity", "Role")
+                    b.HasOne("Chet.Admin.Domain.Identity.RoleEntity", "Role")
                         .WithMany("RoleMenus")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -755,15 +755,15 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.UserRoleEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserRoleEntity", b =>
                 {
-                    b.HasOne("Chet.Admin.Domain.Role.RoleEntity", "Role")
+                    b.HasOne("Chet.Admin.Domain.Identity.RoleEntity", "Role")
                         .WithMany("UserRoles")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Chet.Admin.Domain.User.UserEntity", "User")
+                    b.HasOne("Chet.Admin.Domain.Identity.UserEntity", "User")
                         .WithMany("UserRoles")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -774,19 +774,19 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Department.DepartmentEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
                 {
                     b.Navigation("Children");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Menu.MenuEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.MenuEntity", b =>
                 {
                     b.Navigation("Children");
 
                     b.Navigation("RoleMenus");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Role.RoleEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleEntity", b =>
                 {
                     b.Navigation("RoleDataScopeDepts");
 
@@ -795,7 +795,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                     b.Navigation("UserRoles");
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.User.UserEntity", b =>
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserEntity", b =>
                 {
                     b.Navigation("UserRoles");
                 });

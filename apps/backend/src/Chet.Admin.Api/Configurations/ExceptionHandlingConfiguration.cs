@@ -1,5 +1,5 @@
-using Chet.Admin.Api.Models;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Api.Responses;
+using Chet.Admin.Application.Common;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using System.Net;

@@ -18,28 +18,14 @@ using Serilog;
 /*
  * ASP.NET Core Web API 应用程序入口点
  *
- * 本文件是应用程序的启动配置中心，负责：
- * - 初始化日志系统（Serilog）
- * - 配置依赖注入服务
- * - 构建中间件管道
- * - 启动HTTP服务器监听
+ * 架构概览：
+ *   - Api（表示层）：控制器、中间件、过滤器、HTTP 配置与组合根
+ *   - Application（应用层）：用例服务、契约、DTO、验证器与映射，通过 IApplicationDbContext 访问持久化
+ *   - Domain（领域层）：领域实体
+ *   - Infrastructure（基础设施层）：EF Core、仓储、缓存、日志
+ *   - Worker（后台任务）：定时任务宿主
  *
- * 项目架构概览：
- * 本项目采用四层架构（Layered Architecture）设计模式：
- *   - Api（表示层）：控制器、中间件和 HTTP 配置
- *   - Application（应用层）：用例、服务、DTO、映射和应用契约
- *   - Domain（领域层）：领域实体和领域规则
- *   - Infrastructure（基础设施层）：数据访问、缓存、日志和外部服务集成
- *
- * 技术栈：
- *   - .NET 10 + C# 12
- *   - Entity Framework Core 8/9 (SQLite)
- *   - Redis缓存（可选，支持NoOp降级）
- *   - JWT身份认证
- *   - 应用层属性映射
- *   - Serilog结构化日志
- *   - Swagger/OpenAPI文档
- *   - Docker容器化部署
+ * 技术栈：.NET 10、EF Core 10 (SQLite)、Redis（可选，NoOp 降级）、JWT、Mapster、FluentValidation、Serilog、Swagger。
  */
 
 // ============================================
@@ -55,10 +41,19 @@ builder.ConfigureSerilog();
 
 var appSettings = builder.Configuration.GetSection("AppSettings").Get<AppSettings>()
     ?? throw new InvalidOperationException("The AppSettings configuration section is required.");
+
+const string developmentJwtSecret = "YourSecretKeyForJWTAuthentication1234567890";
+if (builder.Environment.IsProduction() && appSettings.Jwt?.SecretKey == developmentJwtSecret)
+{
+    throw new InvalidOperationException("AppSettings:Jwt:SecretKey must be provided via environment/configuration in Production.");
+}
 builder.Services.AddSingleton(appSettings);
 
+var dataDirectory = Path.Combine(Directory.GetCurrentDirectory(), "data");
+Directory.CreateDirectory(dataDirectory);
+
 var keyRingPath = builder.Configuration["DataProtection:KeysPath"]
-    ?? Path.Combine(builder.Environment.ContentRootPath, "keys");
+    ?? Path.Combine(dataDirectory, "keys");
 Directory.CreateDirectory(keyRingPath);
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(keyRingPath))
@@ -71,6 +66,7 @@ builder.Services.AddDataProtection()
 builder.Services.AddControllers(options =>
 {
     options.Filters.Add<ApiExceptionFilter>();
+    options.Filters.Add<ValidationFilter>();
 })
 .AddJsonOptions(options =>
 {
@@ -117,8 +113,10 @@ app.UseCors("DefaultPolicy");
 
 app.UseRateLimiting();
 
-// 开发环境禁用HTTPS重定向，避免Vite代理请求被重定向到HTTPS端口
-// app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() && builder.Configuration.GetValue("HttpsRedirection:Enabled", false))
+{
+    app.UseHttpsRedirection();
+}
 
 app.ConfigureSwaggerUI();
 
@@ -130,7 +128,7 @@ app.UseMiddleware<AuditLogMiddleware>();
 // 添加在线用户追踪中间件，刷新用户活跃时间
 app.UseMiddleware<OnlineUserTrackingMiddleware>();
 
-var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "uploads");
+var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), builder.Configuration["Storage:UploadsPath"] ?? "data/uploads");
 if (!Directory.Exists(uploadsDir))
 {
     Directory.CreateDirectory(uploadsDir);
@@ -143,7 +141,10 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.MapControllers();
 
-app.MapGet("/", () => Results.Redirect("/swagger"));
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/", () => Results.Redirect("/swagger"));
+}
 
 // ============================================
 // 第六阶段：启动应用

@@ -420,3 +420,8 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Runtime artifacts (data/, logs/, uploads, local databases)
+**/data/
+**/logs/
+**/*.db

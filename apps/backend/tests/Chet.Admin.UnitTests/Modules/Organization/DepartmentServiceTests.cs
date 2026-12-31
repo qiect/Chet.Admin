@@ -1,10 +1,9 @@
-using Chet.Admin.Application.Mappings;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Modules.Organization.Contracts.Department;
-using Chet.Admin.Application.Modules.Organization.Dtos.Department;
-using Chet.Admin.Application.Runtime.Modules.Organization.Services.Department;
-using Chet.Admin.Domain.Department;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Organization.Contracts;
+using Chet.Admin.Application.Modules.Organization.Dtos;
+using Chet.Admin.Application.Modules.Organization.Services;
+using Chet.Admin.Domain.Organization;
+using Chet.Admin.Application.Common;
 using Microsoft.Extensions.Logging;
 using Moq;
 

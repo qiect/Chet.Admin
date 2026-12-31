@@ -1,20 +1,15 @@
-using Chet.Admin.Application.Mappings;
-using Chet.Admin.Application.Contracts;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Contracts.Cache;
-using Chet.Admin.Application.Modules.Authorization.Contracts.Role;
-using Chet.Admin.Application.Modules.Identity.Contracts.Security;
-using Chet.Admin.Application.Modules.Identity.Contracts.User;
-using Chet.Admin.Domain.User;
-using Chet.Admin.Application.Modules.Identity.Dtos.User;
-using Chet.Admin.Application.Runtime.Modules.Identity.Services.User;
-using Chet.Admin.Application.Shared;
-using Chet.Admin.Application.Shared.Caching;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
+using Chet.Admin.Application.Modules.Identity.Contracts;
+using Chet.Admin.Domain.Identity;
+using Chet.Admin.Application.Modules.Identity.Dtos;
+using Chet.Admin.Application.Modules.Identity.Services;
+using Chet.Admin.Application.Common;
+using Chet.Admin.Application.Common.Caching;
 using Microsoft.Extensions.Logging;
 using Moq;
 
-namespace Chet.Admin.UnitTests
+namespace Chet.Admin.UnitTests.Modules.Identity
 {
     /// <summary>
     /// 用户服务单元测试类，用于测试UserService的各种功能

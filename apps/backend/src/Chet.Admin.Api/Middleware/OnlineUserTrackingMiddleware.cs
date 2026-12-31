@@ -1,4 +1,4 @@
-using Chet.Admin.Application.Modules.Identity.Contracts.User;
+using Chet.Admin.Application.Modules.Identity.Contracts;
 using System.Security.Claims;
 
 namespace Chet.Admin.Api.Middleware;

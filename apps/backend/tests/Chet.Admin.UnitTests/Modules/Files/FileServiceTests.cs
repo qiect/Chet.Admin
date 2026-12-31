@@ -1,5 +1,5 @@
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Modules.Files.Services.File;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Files.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -11,10 +11,10 @@ public sealed class FileServiceTests
     public async Task UploadAsync_should_reject_files_over_the_size_limit()
     {
         var service = new FileService(
-            new Mock<IAdminDbContext>().Object,
+            new Mock<IApplicationDbContext>().Object,
             new Mock<ILogger<FileService>>().Object);
 
-        await Assert.ThrowsAsync<Chet.Admin.Application.Shared.BadRequestException>(() =>
+        await Assert.ThrowsAsync<Chet.Admin.Application.Common.BadRequestException>(() =>
             service.UploadAsync(Stream.Null, "large.txt", "text/plain", 10 * 1024 * 1024 + 1, null));
     }
 
@@ -22,10 +22,10 @@ public sealed class FileServiceTests
     public async Task UploadAsync_should_reject_unsupported_extensions()
     {
         var service = new FileService(
-            new Mock<IAdminDbContext>().Object,
+            new Mock<IApplicationDbContext>().Object,
             new Mock<ILogger<FileService>>().Object);
 
-        await Assert.ThrowsAsync<Chet.Admin.Application.Shared.BadRequestException>(() =>
+        await Assert.ThrowsAsync<Chet.Admin.Application.Common.BadRequestException>(() =>
             service.UploadAsync(Stream.Null, "malware.exe", "application/octet-stream", 10, null));
     }
 }

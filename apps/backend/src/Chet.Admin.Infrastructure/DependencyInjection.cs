@@ -1,20 +1,14 @@
 using Chet.Admin.Infrastructure.Caching;
 using Chet.Admin.Application.Configuration;
-using Chet.Admin.Application.Contracts;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Contracts.Cache;
-using Chet.Admin.Application.Modules.Organization.Contracts.Department;
-using Chet.Admin.Application.Modules.SystemSettings.Contracts.Dictionary;
-using Chet.Admin.Application.Modules.Authorization.Contracts.Menu;
-using Chet.Admin.Application.Modules.Authorization.Contracts.Role;
-using Chet.Admin.Application.Modules.Identity.Contracts.User;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Organization.Contracts;
+using Chet.Admin.Application.Modules.SystemSettings.Contracts;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
+using Chet.Admin.Application.Modules.Identity.Contracts;
 using Chet.Admin.Infrastructure.Persistence;
-using Chet.Admin.Infrastructure.Persistence.Department;
-using Chet.Admin.Infrastructure.Persistence.Dictionary;
-using Chet.Admin.Infrastructure.Persistence.Menu;
-using Chet.Admin.Infrastructure.Persistence.Role;
-using Chet.Admin.Infrastructure.Persistence.User;
+using Chet.Admin.Infrastructure.Persistence.Organization;
+using Chet.Admin.Infrastructure.Persistence.SystemSettings;
+using Chet.Admin.Infrastructure.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +32,7 @@ public static class DependencyInjection
                     sqlOptions.CommandTimeout(30);
                 }));
 
-        services.AddScoped<IAdminDbContext>(provider =>
+        services.AddScoped<IApplicationDbContext>(provider =>
             provider.GetRequiredService<AppDbContext>());
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();

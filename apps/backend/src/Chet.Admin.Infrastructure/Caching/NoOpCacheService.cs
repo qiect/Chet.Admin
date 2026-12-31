@@ -1,4 +1,4 @@
-using Chet.Admin.Application.Contracts.Cache;
+using Chet.Admin.Application.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace Chet.Admin.Infrastructure.Caching

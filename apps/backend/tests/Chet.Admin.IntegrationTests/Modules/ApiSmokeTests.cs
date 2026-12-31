@@ -6,8 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
-namespace Chet.Admin.IntegrationTests;
-
+namespace Chet.Admin.IntegrationTests.Modules;
 public sealed class ApiSmokeTests : IClassFixture<ApiSmokeTests.ApiFactory>
 {
     private readonly HttpClient _client;

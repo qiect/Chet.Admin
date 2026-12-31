@@ -15,7 +15,7 @@ const execAsync = promisify(exec);
  */
 export async function findSlnx(rootDir) {
   const candidates = [
-    path.join(rootDir, 'apps', 'backend', 'Chet.Admin.Backend.slnx'),
+    path.join(rootDir, 'apps', 'backend', 'Chet.Admin.slnx'),
   ];
 
   // 如果已重命名，通配查找

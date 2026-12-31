@@ -1,8 +1,6 @@
-using Chet.Admin.Application.Contracts;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Modules.Identity.Contracts.User;
-using Chet.Admin.Infrastructure.Persistence.User;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Identity.Contracts;
+using Chet.Admin.Infrastructure.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Data;
@@ -147,7 +145,7 @@ namespace Chet.Admin.Infrastructure.Persistence
     /// <summary>
     /// 数据库上下文实例
     /// </summary>
-    public IAdminDbContext DbContext => _context;
+    public IApplicationDbContext DbContext => _context;
 
         /// <summary>
         /// 保存所有挂起的变更到数据库
@@ -257,6 +255,8 @@ namespace Chet.Admin.Infrastructure.Persistence
                 _transaction?.Dispose();
                 _disposed = true;
             }
+
+            GC.SuppressFinalize(this);
         }
     }
 }

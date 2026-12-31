@@ -1,8 +1,7 @@
-using Chet.Admin.Api.Models;
-using Chet.Admin.Application.Modules.Authorization.Contracts.Role;
-using Chet.Admin.Application.Modules.Authorization.Dtos.Role;
-using Chet.Admin.Application.Modules.Authorization.Dtos.Menu;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Api.Responses;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
+using Chet.Admin.Application.Modules.Authorization.Dtos;
+using Chet.Admin.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;

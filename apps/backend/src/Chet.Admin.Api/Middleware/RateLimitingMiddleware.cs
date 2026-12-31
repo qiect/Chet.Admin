@@ -1,7 +1,7 @@
-using Chet.Admin.Api.Models;
+using Chet.Admin.Api.Responses;
 using System.Collections.Concurrent;
 using System.Net;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Application.Common;
 
 namespace Chet.Admin.Api.Middleware;
 

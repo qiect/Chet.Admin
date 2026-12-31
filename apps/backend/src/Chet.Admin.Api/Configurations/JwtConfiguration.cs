@@ -1,5 +1,5 @@
 using Chet.Admin.Application.Configuration;
-using Chet.Admin.Application.Modules.Identity.Contracts.User;
+using Chet.Admin.Application.Modules.Identity.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -25,6 +25,12 @@ public static class JwtConfiguration
     {
         if (appSettings?.Jwt != null && appSettings.Jwt.Enabled)
         {
+            var secretKey = appSettings.Jwt.SecretKey;
+            if (string.IsNullOrWhiteSpace(secretKey) || secretKey.Length < 32)
+            {
+                throw new InvalidOperationException("AppSettings:Jwt:SecretKey must be configured with at least 32 characters.");
+            }
+
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
@@ -36,8 +42,7 @@ public static class JwtConfiguration
                         ValidateIssuerSigningKey = true,
                         ValidIssuer = appSettings.Jwt.Issuer,
                         ValidAudience = appSettings.Jwt.Audience,
-                        // 使用配置中的SecretKey，确保与生成令牌时使用相同的密钥
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(appSettings.Jwt.SecretKey ?? "DefaultJwtSecretKey"))
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
                     };
 
                     // JWT过期或无效时返回401而非500

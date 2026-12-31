@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $backendRoot = Join-Path $repositoryRoot 'apps\backend'
-$solution = Join-Path $backendRoot 'Chet.Admin.Backend.slnx'
+$solution = Join-Path $backendRoot 'Chet.Admin.slnx'
 $databasePath = Join-Path $backendRoot 'src\Chet.Admin.Api\Chet.Admin.db'
 $apiJob = $null
 $webJob = $null
@@ -36,8 +36,8 @@ try {
         Set-Location $webDirectory
         node $vitePath --mode development --host 127.0.0.1 --port $port
     } -ArgumentList (
-        (Join-Path $repositoryRoot 'frontend\apps\web-antd'),
-        (Join-Path $repositoryRoot 'frontend\node_modules\vite\bin\vite.js'),
+        (Join-Path $repositoryRoot 'apps\frontend\apps\web-antd'),
+        (Join-Path $repositoryRoot 'apps\frontend\node_modules\vite\bin\vite.js'),
         $WebPort
     )
 

@@ -1,15 +1,10 @@
-using Chet.Admin.Application.Contracts;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Contracts;
+using Chet.Admin.Application.Abstractions;
 using Chet.Admin.Domain;
-using Chet.Admin.Domain.User;
-using Chet.Admin.Domain.Role;
-using Chet.Admin.Domain.Menu;
-using Chet.Admin.Domain.Department;
-using Chet.Admin.Domain.Dictionary;
+using Chet.Admin.Domain.Identity;
+using Chet.Admin.Domain.Organization;
+using Chet.Admin.Domain.SystemSettings;
 using Chet.Admin.Domain.Audit;
-using Chet.Admin.Domain.Notification;
-using Chet.Admin.Domain.File;
+using Chet.Admin.Domain.Files;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chet.Admin.Infrastructure.Persistence
@@ -17,7 +12,7 @@ namespace Chet.Admin.Infrastructure.Persistence
     /// <summary>
     /// EF Core 数据库上下文类，用于管理实体和数据库交互
     /// </summary>
-public class AppDbContext : DbContext, IAdminDbContext
+public class AppDbContext : DbContext, IApplicationDbContext
     {
         /// <summary>
         /// 构造函数

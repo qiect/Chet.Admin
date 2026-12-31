@@ -1,9 +1,8 @@
-using Chet.Admin.Application.Mappings;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Modules.Authorization.Contracts.Menu;
-using Chet.Admin.Application.Modules.Authorization.Dtos.Menu;
-using Chet.Admin.Application.Runtime.Modules.Authorization.Services.Menu;
-using Chet.Admin.Domain.Menu;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
+using Chet.Admin.Application.Modules.Authorization.Dtos;
+using Chet.Admin.Application.Modules.Authorization.Services;
+using Chet.Admin.Domain.Identity;
 using Microsoft.Extensions.Logging;
 using Moq;
 

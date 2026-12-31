@@ -1,9 +1,7 @@
-using Chet.Admin.Api.Models;
-using Chet.Admin.Application.Contracts;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Modules.Identity.Contracts.User;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Api.Responses;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Identity.Contracts;
+using Chet.Admin.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;

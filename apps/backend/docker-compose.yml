@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   api:
     build:
@@ -13,8 +11,11 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Data Source=/data/Chet.Admin.db
       - DataProtection__KeysPath=/data/keys
-      - AppSettings__Jwt__SecretKey=${JWT_SECRET_KEY:-YourSecretKeyForJWTAuthentication1234567890}
-      - AppSettings__Redis__Enabled=false
+      - Storage__UploadsPath=/data/uploads
+      - AppSettings__Jwt__SecretKey=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set in .env or the shell}
+      - AppSettings__Redis__Enabled=${REDIS_ENABLED:-false}
+      - AppSettings__Redis__ConnectionString=redis:6379
+      - AllowedHosts=${ALLOWED_HOSTS:-localhost;127.0.0.1}
     volumes:
       - app-data:/data
       - logs-data:/app/logs
@@ -27,6 +28,30 @@ services:
     restart: unless-stopped
     networks:
       - app-network
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chet-worker
+    working_dir: /app/worker
+    entrypoint: ["dotnet", "Chet.Admin.Worker.dll"]
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Data Source=/data/Chet.Admin.db
+      - Worker__AuditCleanup__Enabled=${WORKER_AUDIT_CLEANUP_ENABLED:-true}
+      - AppSettings__Redis__Enabled=${REDIS_ENABLED:-false}
+      - AppSettings__Redis__ConnectionString=redis:6379
+    volumes:
+      - app-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app-network
+    profiles:
+      - with-worker
 
   redis:
     image: redis:7-alpine

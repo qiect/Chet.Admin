@@ -1,7 +1,5 @@
-using Chet.Admin.Application.Contracts;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chet.Admin.Infrastructure.Persistence

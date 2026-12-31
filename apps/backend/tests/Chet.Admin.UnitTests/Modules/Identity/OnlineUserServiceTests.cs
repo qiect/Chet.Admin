@@ -1,4 +1,4 @@
-using Chet.Admin.Application.Runtime.Modules.Identity.Services.User;
+using Chet.Admin.Application.Modules.Identity.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
 

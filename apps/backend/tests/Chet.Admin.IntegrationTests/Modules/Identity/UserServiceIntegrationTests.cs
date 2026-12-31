@@ -1,24 +1,20 @@
-using Chet.Admin.Application.Contracts;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Contracts;
-using Chet.Admin.Application.Contracts.Cache;
-using Chet.Admin.Application.Modules.Authorization.Contracts.Role;
-using Chet.Admin.Application.Modules.Identity.Contracts.Security;
-using Chet.Admin.Application.Modules.Identity.Contracts.User;
-using Chet.Admin.Infrastructure.Persistence;
-using Chet.Admin.Infrastructure.Persistence.User;
-using Chet.Admin.Domain.User;
-using Chet.Admin.Application.Modules.Identity.Dtos.User;
+using Chet.Admin.Application.Abstractions;
 using Chet.Admin.Application.Mappings;
-using Chet.Admin.Application.Runtime.Modules.Authorization.Services.Role;
-using Chet.Admin.Application.Runtime.Modules.Identity.Services.Security;
-using Chet.Admin.Application.Runtime.Modules.Identity.Services.User;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
+using Chet.Admin.Application.Modules.Identity.Contracts;
+using Chet.Admin.Infrastructure.Persistence;
+using Chet.Admin.Infrastructure.Persistence.Identity;
+using Chet.Admin.Domain.Identity;
+using Chet.Admin.Application.Modules.Identity.Dtos;
+using Chet.Admin.Application.Modules.Authorization.Services;
+using Chet.Admin.Application.Modules.Identity.Services;
+using Chet.Admin.Application.Common;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Chet.Admin.IntegrationTests
+namespace Chet.Admin.IntegrationTests.Modules.Identity
 {
     /// <summary>
     /// 用户服务集成测试类，用于测试UserService与其他组件（如数据库、映射器等）的集成
@@ -27,6 +23,7 @@ namespace Chet.Admin.IntegrationTests
     public class UserServiceIntegrationTests : IDisposable
     {
         private readonly ServiceProvider _serviceProvider;      // 服务容器
+        private readonly SqliteConnection _connection;          // 内存 SQLite 连接
         private readonly AppDbContext _dbContext;              // 数据库上下文
         private readonly IUserService _userService;            // 用户服务实例
         private readonly IUserRepository _userRepository;      // 用户存储库实例
@@ -40,12 +37,14 @@ namespace Chet.Admin.IntegrationTests
             // 设置内存数据库用于测试
             var services = new ServiceCollection();
 
-            // 注册DbContext使用内存数据库，每个测试使用唯一的数据库名称
-            services.AddDbContext<AppDbContext>(options =>
-                options.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+            // 使用真实 SQLite provider 的内存数据库，避免 InMemory provider 与生产行为差异
+            _connection = new SqliteConnection("DataSource=:memory:");
+            _connection.Open();
+
+            services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
 
             // 注册其他服务
-            services.AddScoped<IAdminDbContext>(provider => provider.GetRequiredService<AppDbContext>());
+            services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<AppDbContext>());
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IDataScopeService, DataScopeService>();
             services.AddScoped<IUserRepository, UserRepository>();
@@ -54,7 +53,7 @@ namespace Chet.Admin.IntegrationTests
             // 注册密码服务
             services.AddScoped<IPasswordService, PasswordService>();
 
-            services.AddSingleton<IMapper, ReflectionMapper>();
+            services.AddSingleton<IMapper>(new MapsterObjectMapper(MappingConfiguration.Create()));
 
             // 注册日志服务
             services.AddLogging(builder => builder.AddConsole());
@@ -66,6 +65,7 @@ namespace Chet.Admin.IntegrationTests
 
             // 获取服务实例
             _dbContext = _serviceProvider.GetRequiredService<AppDbContext>();
+            _dbContext.Database.EnsureCreated();
             _userService = _serviceProvider.GetRequiredService<IUserService>();
             _userRepository = _serviceProvider.GetRequiredService<IUserRepository>();
         }
@@ -280,6 +280,8 @@ namespace Chet.Admin.IntegrationTests
         {
             _dbContext?.Dispose();
             _serviceProvider?.Dispose();
+            _connection?.Dispose();
+            GC.SuppressFinalize(this);
         }
     }
 

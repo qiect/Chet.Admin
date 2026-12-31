@@ -175,7 +175,7 @@ public class HealthController : ControllerBase
         try
         {
             using var scope = serviceProvider.CreateScope();
-            var cacheService = scope.ServiceProvider.GetService<Chet.Admin.Application.Contracts.Cache.ICacheService>();
+            var cacheService = scope.ServiceProvider.GetService<Chet.Admin.Application.Abstractions.ICacheService>();
             if (cacheService != null)
             {
                 await cacheService.PingAsync();

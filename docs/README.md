@@ -26,16 +26,15 @@
 ```
 Chet.Admin/
 ├── apps/backend/          # 后端 .NET 10 解决方案（Clean Architecture）
-│   ├── Chet.Admin.Backend.slnx      # 后端唯一解决方案
+│   ├── Chet.Admin.slnx      # 后端唯一解决方案
 │   ├── src/
 │   │   ├── Chet.Admin.Api/          # 表示层：控制器、中间件、启动配置
-│   │   ├── Chet.Admin.Application/  # 应用契约、DTO、校验器和映射抽象
-│   │   ├── Chet.Admin.Application.Runtime/ # 应用服务实现和事务编排
+│   │   ├── Chet.Admin.Application/  # 应用层：用例服务、契约、DTO、验证器、映射
 │   │   ├── Chet.Admin.Domain/       # 领域模型
 │   │   ├── Chet.Admin.Infrastructure/ # 数据访问、缓存、配置和日志
-│   │   └── Chet.Admin.Worker/       # 后台任务和消息消费者
+│   │   └── Chet.Admin.Worker/       # 后台任务宿主（定时清理）
 │   └── tests/                       # 架构、单元和集成测试
-├── frontend/          # 前端 Vben Admin 5.7 Monorepo
+├── apps/frontend/          # 前端 Vben Admin 5.7 Monorepo
 │   └── apps/web-antd/               # 主应用（Ant Design Vue）
 └── docs/                    # 项目文档（本目录）
 ```

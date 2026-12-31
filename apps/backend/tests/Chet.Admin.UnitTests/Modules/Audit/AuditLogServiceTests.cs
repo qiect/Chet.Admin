@@ -1,7 +1,6 @@
-using Chet.Admin.Application.Mappings;
-using Chet.Admin.Application.Runtime.Abstractions;
-using Chet.Admin.Application.Runtime.Modules.Audit.Services.Audit;
-using Chet.Admin.Application.Modules.Audit.Dtos.Audit;
+using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Audit.Services;
+using Chet.Admin.Application.Modules.Audit.Dtos;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -16,7 +15,7 @@ public sealed class AuditLogServiceTests
         mapper.Setup(item => item.Map<Chet.Admin.Domain.Audit.AuditLogEntity>(It.IsAny<AuditLogDto>()))
             .Throws(new InvalidOperationException("test persistence failure"));
         var service = new AuditLogService(
-            new Mock<IAdminDbContext>().Object,
+            new Mock<IApplicationDbContext>().Object,
             mapper.Object,
             new Mock<ILogger<AuditLogService>>().Object);
 

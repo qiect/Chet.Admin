@@ -1,7 +1,7 @@
-using Chet.Admin.Api.Models;
-using Chet.Admin.Application.Modules.SystemSettings.Contracts.Dictionary;
-using Chet.Admin.Application.Modules.SystemSettings.Dtos.Dictionary;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Api.Responses;
+using Chet.Admin.Application.Modules.SystemSettings.Contracts;
+using Chet.Admin.Application.Modules.SystemSettings.Dtos;
+using Chet.Admin.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;

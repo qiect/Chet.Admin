@@ -1,4 +1,4 @@
-using Chet.Admin.Application.Runtime.Modules.Identity.Services.Security;
+using Chet.Admin.Application.Modules.Identity.Services;
 
 namespace Chet.Admin.UnitTests.Modules.Identity;
 

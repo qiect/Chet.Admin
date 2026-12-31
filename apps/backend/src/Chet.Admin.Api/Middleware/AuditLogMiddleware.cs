@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
-using Chet.Admin.Application.Modules.Audit.Contracts.Audit;
-using Chet.Admin.Application.Modules.Audit.Dtos.Audit;
+using Chet.Admin.Application.Modules.Audit.Contracts;
+using Chet.Admin.Application.Modules.Audit.Dtos;
 
 namespace Chet.Admin.Api.Middleware;
 

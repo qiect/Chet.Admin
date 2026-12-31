@@ -1,7 +1,7 @@
-using Chet.Admin.Api.Models;
-using Chet.Admin.Application.Modules.Audit.Contracts.Audit;
-using Chet.Admin.Application.Modules.Audit.Dtos.Audit;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Api.Responses;
+using Chet.Admin.Application.Modules.Audit.Contracts;
+using Chet.Admin.Application.Modules.Audit.Dtos;
+using Chet.Admin.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;

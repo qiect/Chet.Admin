@@ -1,7 +1,7 @@
-using Chet.Admin.Api.Models;
-using Chet.Admin.Application.Modules.Organization.Contracts.Department;
-using Chet.Admin.Application.Modules.Organization.Dtos.Department;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Api.Responses;
+using Chet.Admin.Application.Modules.Organization.Contracts;
+using Chet.Admin.Application.Modules.Organization.Dtos;
+using Chet.Admin.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;

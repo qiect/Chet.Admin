@@ -88,12 +88,12 @@
 
 | 类别 | 技术 |
 | ---- | ---- |
-| 框架 | .NET 10 + C# 12 |
+| 框架 | .NET 10 + C# 14 |
 | ORM | Entity Framework Core（SQLite / PostgreSQL） |
 | 缓存 | Redis + MemoryCache（支持 NoOp 降级） |
 | 认证 | JWT（双令牌机制） |
 | 密码 | BCrypt 哈希 |
-| 对象映射 | 自定义 `IMapper` / `ReflectionMapper` |
+| 对象映射 | Mapster（封装为 `IMapper`） |
 | 日志 | Serilog（结构化日志） |
 | API 文档 | Swagger / OpenAPI |
 | 参数校验 | FluentValidation |
@@ -154,8 +154,7 @@ dotnet run --project .\src\Chet.Admin.Api\Chet.Admin.Api.csproj
 ### 启动前端
 
 ```bash
-cd frontend
-pnpm install
+cd apps/frontendpnpm install
 pnpm dev:antd
 ```
 
@@ -175,17 +174,16 @@ pnpm dev:antd
 ```
 Chet.Admin/
 ├── apps/backend/                    # 后端 .NET 10 解决方案（Clean Architecture）
-│   ├── Chet.Admin.Backend.slnx        # 后端唯一解决方案入口
+│   ├── Chet.Admin.slnx        # 后端唯一解决方案入口
 │   ├── src/
 │   │   ├── Chet.Admin.Api/            # 表示层：控制器、中间件、启动配置
-│   │   ├── Chet.Admin.Application/    # 应用契约、DTO、校验器和映射抽象
-│   │   ├── Chet.Admin.Application.Runtime/ # 应用服务实现和事务编排
-│   │   ├── Chet.Admin.Domain/         # 领域实体和领域规则
-│   │   ├── Chet.Admin.Infrastructure/ # EF Core、缓存和外部服务
-│   │   └── Chet.Admin.Worker/         # 后台任务和消息消费者
+│   │   ├── Chet.Admin.Application/    # 应用层：用例服务、契约、DTO、验证器、映射
+│   │   ├── Chet.Admin.Domain/         # 领域层：领域实体（零依赖）
+│   │   ├── Chet.Admin.Infrastructure/ # 基础设施层：EF Core、仓储、缓存、日志
+│   │   └── Chet.Admin.Worker/         # 后台任务：定时审计清理
 │   ├── tests/                         # 架构、单元和集成测试
 │   └── docker-compose.yml
-├── frontend/                    # 前端 Vben Admin 5.7 Monorepo
+├── apps/frontend/                    # 前端 Vben Admin 5.7 Monorepo
 │   └── apps/
 │       └── web-antd/                 # 主应用（Ant Design Vue）
 │           └── src/
@@ -233,8 +231,7 @@ docker-compose --profile with-redis up -d --build
 ### 前端构建
 
 ```bash
-cd frontend
-pnpm install
+cd apps/frontendpnpm install
 pnpm build:antd
 ```
 

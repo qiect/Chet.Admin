@@ -10,20 +10,28 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 COPY ["Directory.Build.props", "./"]
-COPY ["src/Chet.Admin.Api/Chet.Admin.Api.csproj", "src/Chet.Admin.Api/"]
-COPY ["src/Chet.Admin.Application/Chet.Admin.Application.csproj", "src/Chet.Admin.Application/"]
-COPY ["src/Chet.Admin.Domain/Chet.Admin.Domain.csproj", "src/Chet.Admin.Domain/"]
-COPY ["src/Chet.Admin.Infrastructure/Chet.Admin.Infrastructure.csproj", "src/Chet.Admin.Infrastructure/"]
-RUN dotnet restore "src/Chet.Admin.Api/Chet.Admin.Api.csproj"
+COPY ["Directory.Packages.props", "./"]
+COPY ["global.json", "./"]
+COPY ["src/", "./src/"]
 
-COPY . .
+RUN dotnet restore "src/Chet.Admin.Api/Chet.Admin.Api.csproj" \
+    && dotnet restore "src/Chet.Admin.Worker/Chet.Admin.Worker.csproj"
+
 RUN dotnet publish "src/Chet.Admin.Api/Chet.Admin.Api.csproj" \
     --configuration $BUILD_CONFIGURATION \
-    --output /app/publish \
+    --output /app/publish-api \
+    --no-restore \
+    /p:UseAppHost=false
+
+RUN dotnet publish "src/Chet.Admin.Worker/Chet.Admin.Worker.csproj" \
+    --configuration $BUILD_CONFIGURATION \
+    --output /app/publish-worker \
     --no-restore \
     /p:UseAppHost=false
 
 FROM runtime AS final
 WORKDIR /app
-COPY --from=build /app/publish .
+COPY --from=build /app/publish-api .
+COPY --from=build /app/publish-worker ./worker
+ENV ASPNETCORE_URLS=http://+:8080
 ENTRYPOINT ["dotnet", "Chet.Admin.Api.dll"]

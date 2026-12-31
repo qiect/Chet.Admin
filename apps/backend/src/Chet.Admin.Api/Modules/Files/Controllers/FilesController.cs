@@ -1,8 +1,8 @@
-using Chet.Admin.Api.Models;
+using Chet.Admin.Api.Responses;
 using System.Security.Claims;
-using Chet.Admin.Application.Modules.Files.Contracts.File;
-using Chet.Admin.Application.Modules.Files.Dtos.File;
-using Chet.Admin.Application.Shared;
+using Chet.Admin.Application.Modules.Files.Contracts;
+using Chet.Admin.Application.Modules.Files.Dtos;
+using Chet.Admin.Application.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;

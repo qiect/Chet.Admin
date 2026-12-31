@@ -2,11 +2,9 @@ using Chet.Admin.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Chet.Admin.Domain.Audit;
-using Chet.Admin.Domain.Role;
-using Chet.Admin.Domain.Menu;
-using Chet.Admin.Domain.Department;
-using Chet.Admin.Domain.Dictionary;
-using Chet.Admin.Domain.User;
+using Chet.Admin.Domain.Identity;
+using Chet.Admin.Domain.Organization;
+using Chet.Admin.Domain.SystemSettings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chet.Admin.Infrastructure;
@@ -60,11 +58,14 @@ public static class DatabaseInitializationExtensions
             var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync();
             await dbContext.Database.MigrateAsync();
 
-            logger.LogInformation(
-                pendingMigrations.Any()
-                    ? "Database migrations applied successfully: {MigrationCount}"
-                    : "Database is up to date, no migrations needed",
-                pendingMigrations.Count());
+            if (pendingMigrations.Any())
+            {
+                logger.LogInformation("Database migrations applied successfully: {MigrationCount}", pendingMigrations.Count());
+            }
+            else
+            {
+                logger.LogInformation("Database is up to date, no migrations needed");
+            }
         }
         catch (Exception ex)
         {
