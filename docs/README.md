@@ -25,7 +25,7 @@
 
 ```
 Chet.Admin/
-├── apps/backend/          # 后端 .NET 10 解决方案（Clean Architecture）
+├── apps/admin-api/          # 后端 .NET 10 解决方案（Clean Architecture）
 │   ├── Chet.Admin.slnx      # 后端唯一解决方案
 │   ├── src/
 │   │   ├── Chet.Admin.Api/          # 表示层：控制器、中间件、启动配置
@@ -34,7 +34,7 @@ Chet.Admin/
 │   │   ├── Chet.Admin.Infrastructure/ # 数据访问、缓存、配置和日志
 │   │   └── Chet.Admin.Worker/       # 后台任务宿主（定时清理）
 │   └── tests/                       # 架构、单元和集成测试
-├── apps/frontend/          # 前端 Vben Admin 5.7 Monorepo
+├── apps/admin-web/          # 前端 Vben Admin 5.7 Monorepo
 │   └── apps/web-antd/               # 主应用（Ant Design Vue）
 └── docs/                    # 项目文档（本目录）
 ```
@@ -53,4 +53,4 @@ Chet.Admin/
 
 - [后端架构与配置文档](./02-系统架构.md)：架构概览、配置管理、缓存策略、日志配置、测试策略等
 - [新功能设计文档](../docs/08-功能模块说明.md)：各功能模块的详细设计与实现状态
-- [测试结构说明](../apps/backend/tests/README.md)：按业务模块组织测试的约定
+- [测试结构说明](../apps/admin-api/tests/README.md)：按业务模块组织测试的约定

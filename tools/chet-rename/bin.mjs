@@ -414,7 +414,7 @@ async function main() {
     if (slnxPath) {
       console.log(`    dotnet build ${path.relative(rootDir, slnxPath).replace(/\\/g, '/')}   # 后端编译`);
     }
-    console.log('    cd apps/frontend && pnpm install && pnpm dev:antd   # 前端启动');
+    console.log('    cd apps/admin-web && pnpm install && pnpm dev:antd   # 前端启动');
     console.log('');
     return 0;
   } finally {

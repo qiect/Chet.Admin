@@ -144,7 +144,7 @@
 ### 启动后端
 
 ```bash
-cd apps/backend
+cd apps/admin-api
 dotnet restore
 dotnet run --project .\src\Chet.Admin.Api\Chet.Admin.Api.csproj
 ```
@@ -154,7 +154,7 @@ dotnet run --project .\src\Chet.Admin.Api\Chet.Admin.Api.csproj
 ### 启动前端
 
 ```bash
-cd apps/frontendpnpm install
+cd apps/admin-webpnpm install
 pnpm dev:antd
 ```
 
@@ -175,7 +175,7 @@ pnpm dev:antd
 
 ```
 Chet.Admin/
-├── apps/backend/                    # 后端 .NET 10 解决方案（Clean Architecture）
+├── apps/admin-api/                    # 后端 .NET 10 解决方案（Clean Architecture）
 │   ├── Chet.Admin.slnx        # 后端唯一解决方案入口
 │   ├── src/
 │   │   ├── Chet.Admin.Api/            # 表示层：控制器、中间件、启动配置
@@ -185,7 +185,7 @@ Chet.Admin/
 │   │   └── Chet.Admin.Worker/         # 后台任务：定时审计清理
 │   ├── tests/                         # 架构、单元和集成测试
 │   └── docker-compose.yml
-├── apps/frontend/                    # 前端 Vben Admin 5.7 Monorepo
+├── apps/admin-web/                    # 前端 Vben Admin 5.7 Monorepo
 │   └── apps/
 │       └── web-antd/                 # 主应用（Ant Design Vue）
 │           └── src/
@@ -223,7 +223,7 @@ Chet.Admin/
 ### Docker Compose（推荐）
 
 ```bash
-cd apps/backend
+cd apps/admin-api
 docker-compose up -d --build
 
 # 同时启动 Redis
@@ -233,7 +233,7 @@ docker-compose --profile with-redis up -d --build
 ### 前端构建
 
 ```bash
-cd apps/frontendpnpm install
+cd apps/admin-webpnpm install
 pnpm build:antd
 ```
 

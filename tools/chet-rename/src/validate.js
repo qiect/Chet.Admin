@@ -26,8 +26,8 @@ async function listSlnx(dir) {
  * @returns {Promise<string|null>}
  */
 export async function findSlnx(rootDir) {
-  // 优先 apps/backend，其次根目录（兼容旧布局）
-  for (const dir of [path.join(rootDir, 'apps', 'backend'), rootDir]) {
+  // 优先 apps/admin-api，兼容旧 apps/backend 与根目录布局
+  for (const dir of [path.join(rootDir, 'apps', 'admin-api'), path.join(rootDir, 'apps', 'backend'), rootDir]) {
     const found = await listSlnx(dir);
     if (found.length > 0) return found[0];
   }

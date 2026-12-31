@@ -38,7 +38,7 @@ dotnet_diagnostic.CA1852.severity = suggestion
 dotnet_diagnostic.CA1822.severity = suggestion
 dotnet_diagnostic.CA1000.severity = none
 
-[apps/backend/tests/**/*.cs]
+[apps/admin-api/tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1716.severity = none
 

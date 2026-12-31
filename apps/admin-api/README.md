@@ -98,4 +98,4 @@ docker compose --profile with-worker up --build
 docker compose --profile with-redis --profile with-worker up --build
 ```
 
-Docker 构建上下文是 `apps/backend`，镜像同时发布 API 与 Worker：API 入口为 `Chet.Admin.Api.dll`，Worker 入口为 `worker/Chet.Admin.Worker.dll`。SQLite 数据和日志分别挂载到 Docker volume。
+Docker 构建上下文是 `apps/admin-api`，镜像同时发布 API 与 Worker：API 入口为 `Chet.Admin.Api.dll`，Worker 入口为 `worker/Chet.Admin.Worker.dll`。SQLite 数据和日志分别挂载到 Docker volume。

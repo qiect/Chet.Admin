@@ -21,15 +21,15 @@ _rename_python.py
 !frontend/packages/**
 
 # Local runtime data
-apps/backend/**/*.db
-apps/backend/**/*.db-shm
-apps/backend/**/*.db-wal
-apps/backend/**/keys/
+apps/admin-api/**/*.db
+apps/admin-api/**/*.db-shm
+apps/admin-api/**/*.db-wal
+apps/admin-api/**/keys/
 
 # Runtime logs and local process markers
 *.log
 tools/runtime-pids.json
 
 # 前端 workspace 包目录需纳入版本管理，覆盖本机全局 gitignore 的 Packages/ 规则
-!apps/frontend/packages/
-!apps/frontend/packages/**
+!apps/admin-web/packages/
+!apps/admin-web/packages/**

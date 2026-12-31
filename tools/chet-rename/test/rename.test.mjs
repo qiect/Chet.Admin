@@ -43,18 +43,18 @@ async function writeFiles(root, files) {
 
 const FIXTURE_FILES = {
   '.github/workflows/ci.yml': 'repo: qiect/Chet.Admin\nnamespace: chet-admin\n',
-  'apps/backend/Chet.Admin.slnx': '<Solution><Project Path="Chet.Admin.Api.csproj" /></Solution>\n',
-  'apps/backend/Dockerfile': 'image: chet-admin-api\ncontainer: chet-webapi\n',
-  'apps/backend/src/Chet.Admin.Api/Chet.Admin.Api.csproj':
+  'apps/admin-api/Chet.Admin.slnx': '<Solution><Project Path="Chet.Admin.Api.csproj" /></Solution>\n',
+  'apps/admin-api/Dockerfile': 'image: chet-admin-api\ncontainer: chet-webapi\n',
+  'apps/admin-api/src/Chet.Admin.Api/Chet.Admin.Api.csproj':
     '<Project><RootNamespace>Chet.Admin.Api</RootNamespace><AssemblyName>Chet.Admin.Api</AssemblyName></Project>\n',
-  'apps/frontend/chet-admin-mobile/package.json':
+  'apps/admin-web/chet-admin-mobile/package.json':
     '{"name":"chet-admin-mobile","display":"Chet Admin","redis":"ChetAdmin:","db":"Chet.Admin.db"}\n',
-  'apps/frontend/.env.development': 'VITE_APP_NAMESPACE=chet-admin\nVITE_APP_TITLE=Chet Admin\n',
-  'apps/frontend/apps/web-antd/.env': 'VITE_APP_NAMESPACE=chet-admin\nVITE_APP_TITLE=Chet Admin\n',
-  'apps/frontend/apps/web-antd/public/logo.svg': '<svg><title>Chet.Admin</title></svg>\n',
-  'apps/frontend/packages/config.test.ts.snap': 'exports[`title`] = `"Chet Admin"`;\n',
-  'apps/frontend/pnpm-lock.yaml': 'lockfile mentions Chet.Admin and chet-admin but must not change\n',
-  'apps/backend/src/Chet.Admin.Api/logs/log-20261231.txt': 'Chet.Admin runtime log\n',
+  'apps/admin-web/.env.development': 'VITE_APP_NAMESPACE=chet-admin\nVITE_APP_TITLE=Chet Admin\n',
+  'apps/admin-web/apps/web-antd/.env': 'VITE_APP_NAMESPACE=chet-admin\nVITE_APP_TITLE=Chet Admin\n',
+  'apps/admin-web/apps/web-antd/public/logo.svg': '<svg><title>Chet.Admin</title></svg>\n',
+  'apps/admin-web/packages/config.test.ts.snap': 'exports[`title`] = `"Chet Admin"`;\n',
+  'apps/admin-web/pnpm-lock.yaml': 'lockfile mentions Chet.Admin and chet-admin but must not change\n',
+  'apps/admin-api/src/Chet.Admin.Api/logs/log-20261231.txt': 'Chet.Admin runtime log\n',
   'docs/guide.md': '# Chet.Admin\nTemplate: ChetWebApiTemplate\n',
   'node_modules/pkg/index.json': '{"name":"Chet.Admin"}\n',
   'tools/keep.txt': 'Chet.Admin\n',
@@ -141,14 +141,14 @@ test('dry-run 只预览不修改文件，且展示完整相对路径', async () 
     const res = runCli(['--dry-run', '--name', 'MyApp.Admin', '--github', 'acme/MyApp.Admin', '--root', root]);
     assert.equal(res.status, 0, res.stderr + res.stdout);
     assert.match(res.stdout, /\[DRY RUN\]/);
-    assert.match(res.stdout, /apps\/backend\/Chet\.Admin\.slnx/);
-    assert.match(res.stdout, /apps\/backend\/src\/Chet\.Admin\.Api/);
+    assert.match(res.stdout, /apps\/admin-api\/Chet\.Admin\.slnx/);
+    assert.match(res.stdout, /apps\/admin-api\/src\/Chet\.Admin\.Api/);
     assert.match(res.stdout, /不会执行任何写操作/);
 
     // 未写入任何内容，也未重命名
-    const pkg = await fs.readFile(path.join(root, 'apps/frontend/chet-admin-mobile/package.json'), 'utf-8');
+    const pkg = await fs.readFile(path.join(root, 'apps/admin-web/chet-admin-mobile/package.json'), 'utf-8');
     assert.match(pkg, /chet-admin-mobile/);
-    await fs.access(path.join(root, 'apps/backend/Chet.Admin.slnx'));
+    await fs.access(path.join(root, 'apps/admin-api/Chet.Admin.slnx'));
   } finally {
     await cleanup(root);
   }
@@ -167,31 +167,31 @@ test('端到端执行：内容、文件与文件夹全部完成重命名', async
     assert.match(await read('.github/workflows/ci.yml'), /acme\/MyApp\.Admin/);
     assert.match(await read('.github/workflows/ci.yml'), /myapp-admin/);
 
-    const slnx = await read('apps/backend/MyApp.Admin.slnx');
+    const slnx = await read('apps/admin-api/MyApp.Admin.slnx');
     assert.match(slnx, /MyApp\.Admin\.Api/);
 
-    const csproj = await read('apps/backend/src/MyApp.Admin.Api/MyApp.Admin.Api.csproj');
+    const csproj = await read('apps/admin-api/src/MyApp.Admin.Api/MyApp.Admin.Api.csproj');
     assert.match(csproj, /<RootNamespace>MyApp\.Admin\.Api<\/RootNamespace>/);
 
-    const dockerfile = await read('apps/backend/Dockerfile');
+    const dockerfile = await read('apps/admin-api/Dockerfile');
     assert.match(dockerfile, /image: myapp-admin-api/);
     assert.match(dockerfile, /container: myapp-admin-api/);
 
-    const pkg = await read('apps/frontend/myapp-admin-mobile/package.json');
+    const pkg = await read('apps/admin-web/myapp-admin-mobile/package.json');
     assert.match(pkg, /"name":"myapp-admin-mobile"/);
     assert.match(pkg, /"display":"MyApp Admin"/);
     assert.match(pkg, /"redis":"MyAppAdmin:"/);
     assert.match(pkg, /"db":"MyApp\.Admin\.db"/);
 
-    const env = await read('apps/frontend/.env.development');
+    const env = await read('apps/admin-web/.env.development');
     assert.match(env, /VITE_APP_NAMESPACE=myapp-admin/);
     assert.match(env, /VITE_APP_TITLE=MyApp Admin/);
 
-    const dotEnv = await read('apps/frontend/apps/web-antd/.env');
+    const dotEnv = await read('apps/admin-web/apps/web-antd/.env');
     assert.match(dotEnv, /VITE_APP_NAMESPACE=myapp-admin/);
     assert.match(dotEnv, /VITE_APP_TITLE=MyApp Admin/);
-    assert.match(await read('apps/frontend/apps/web-antd/public/logo.svg'), /<title>MyApp\.Admin<\/title>/);
-    assert.match(await read('apps/frontend/packages/config.test.ts.snap'), /"MyApp Admin"/);
+    assert.match(await read('apps/admin-web/apps/web-antd/public/logo.svg'), /<title>MyApp\.Admin<\/title>/);
+    assert.match(await read('apps/admin-web/packages/config.test.ts.snap'), /"MyApp Admin"/);
 
     const doc = await read('docs/guide.md');
     assert.match(doc, /# MyApp\.Admin/);
@@ -200,13 +200,13 @@ test('端到端执行：内容、文件与文件夹全部完成重命名', async
     // 跳过目录与锁文件保持不变
     assert.match(await read('node_modules/pkg/index.json'), /Chet\.Admin/);
     assert.match(await read('tools/keep.txt'), /Chet\.Admin/);
-    assert.match(await read('apps/frontend/pnpm-lock.yaml'), /Chet\.Admin/);
-    assert.match(await read('apps/backend/src/MyApp.Admin.Api/logs/log-20261231.txt'), /Chet\.Admin/);
+    assert.match(await read('apps/admin-web/pnpm-lock.yaml'), /Chet\.Admin/);
+    assert.match(await read('apps/admin-api/src/MyApp.Admin.Api/logs/log-20261231.txt'), /Chet\.Admin/);
 
     // 旧路径已不存在
-    await assert.rejects(fs.access(path.join(root, 'apps/backend/Chet.Admin.slnx')));
-    await assert.rejects(fs.access(path.join(root, 'apps/backend/src/Chet.Admin.Api')));
-    await assert.rejects(fs.access(path.join(root, 'apps/frontend/chet-admin-mobile')));
+    await assert.rejects(fs.access(path.join(root, 'apps/admin-api/Chet.Admin.slnx')));
+    await assert.rejects(fs.access(path.join(root, 'apps/admin-api/src/Chet.Admin.Api')));
+    await assert.rejects(fs.access(path.join(root, 'apps/admin-web/chet-admin-mobile')));
 
     // 重复执行不会产生误伤
     const second = runCli(['--name', 'MyApp.Admin', '--github', 'acme/MyApp.Admin', '--root', root, '--no-build', '--yes']);
@@ -278,7 +278,7 @@ test('工作区有未提交更改时默认中止，dry-run 不受影响，--forc
     assert.match(blocked.stdout, /已中止/);
     // 未做任何修改
     assert.match(await fs.readFile(path.join(root, 'docs/guide.md'), 'utf-8'), /modified/);
-    await fs.access(path.join(root, 'apps/backend/Chet.Admin.slnx'));
+    await fs.access(path.join(root, 'apps/admin-api/Chet.Admin.slnx'));
 
     // dry-run 只读，即使工作区脏也能预览
     const dry = runCli(['--name', 'MyApp.Admin', '--root', root, '--dry-run']);
@@ -288,7 +288,7 @@ test('工作区有未提交更改时默认中止，dry-run 不受影响，--forc
     // --force 强制继续
     const forced = runCli(['--name', 'MyApp.Admin', '--root', root, '--no-build', '--yes', '--force']);
     assert.equal(forced.status, 0, forced.stderr + forced.stdout);
-    await fs.access(path.join(root, 'apps/backend/MyApp.Admin.slnx'));
+    await fs.access(path.join(root, 'apps/admin-api/MyApp.Admin.slnx'));
   } finally {
     await cleanup(root);
   }
@@ -310,7 +310,7 @@ test('编译失败时返回非零退出码并提示回滚方式', async (t) => {
   try {
     // 让 slnx 引用一个不存在的项目，确保 dotnet build 失败
     await fs.writeFile(
-      path.join(root, 'apps/backend/Chet.Admin.slnx'),
+      path.join(root, 'apps/admin-api/Chet.Admin.slnx'),
       '<Solution><Project Path="Chet.Admin.Missing.csproj" /></Solution>\n',
       'utf-8',
     );
@@ -325,7 +325,7 @@ test('编译失败时返回非零退出码并提示回滚方式', async (t) => {
     assert.equal(res.status, 1, res.stderr + res.stdout);
     assert.match(res.stdout, /重命名未完全成功：编译校验失败/);
     assert.match(res.stdout, /git reset --hard HEAD && git clean -fd/);
-    await fs.access(path.join(root, 'apps/backend/MyApp.Admin.slnx'));
+    await fs.access(path.join(root, 'apps/admin-api/MyApp.Admin.slnx'));
   } finally {
     await cleanup(root);
   }
