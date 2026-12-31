@@ -34,7 +34,6 @@ namespace Chet.Admin.Application.Modules.Identity.Contracts
         /// <param name="request">分页请求参数</param>
         /// <param name="currentUserId">当前用户ID，用于数据权限过滤</param>
         /// <returns>分页用户结果</returns>
-        Task<PagedResult<UserDto>> GetPagedUsersAsync(PagedRequest request, int? currentUserId);
 
         /// <summary>
         /// 创建新用户
@@ -55,6 +54,7 @@ namespace Chet.Admin.Application.Modules.Identity.Contracts
     /// </summary>
     /// <param name="id">用户ID</param>
     Task DeleteUserAsync(int id);
+    Task UnlockUserAsync(int id);
 
     /// <summary>
     /// 分配角色给用户

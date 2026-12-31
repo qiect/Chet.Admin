@@ -1,4 +1,5 @@
 using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
 using Chet.Admin.Application.Modules.Audit.Services;
 using Chet.Admin.Application.Modules.Audit.Dtos;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,8 @@ public sealed class AuditLogServiceTests
         var service = new AuditLogService(
             new Mock<IApplicationDbContext>().Object,
             mapper.Object,
+            new Mock<IDataScopeService>().Object,
+            new Mock<ICurrentUser>().Object,
             new Mock<ILogger<AuditLogService>>().Object);
 
         var exception = await Record.ExceptionAsync(() => service.LogAsync(new AuditLogDto()));

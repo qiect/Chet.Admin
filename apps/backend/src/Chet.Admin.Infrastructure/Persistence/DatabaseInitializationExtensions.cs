@@ -45,7 +45,7 @@ namespace Chet.Admin.Infrastructure;
 /// </remarks>
 public static class DatabaseInitializationExtensions
 {
-    public static async Task InitializeDatabaseAsync(this IServiceProvider services)
+    public static async Task InitializeDatabaseAsync(this IServiceProvider services, bool seedData = true)
     {
         using var scope = services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -73,7 +73,14 @@ public static class DatabaseInitializationExtensions
             throw;
         }
 
-        await SeedDataAsync(dbContext, logger);
+        if (seedData)
+        {
+            await SeedDataAsync(dbContext, logger);
+        }
+        else
+        {
+            logger.LogInformation("Skipping seed data because seeding is disabled for this environment.");
+        }
     }
 
     /// <summary>
@@ -143,7 +150,8 @@ public static class DatabaseInitializationExtensions
                 Name = "超级管理员",
                 Description = "拥有系统所有权限",
                 Sort = 0,
-                IsEnabled = true
+                IsEnabled = true,
+                DataScope = "All"
             };
             var userRole = new RoleEntity
             {
@@ -151,7 +159,8 @@ public static class DatabaseInitializationExtensions
                 Name = "普通用户",
                 Description = "拥有基本操作权限",
                 Sort = 1,
-                IsEnabled = true
+                IsEnabled = true,
+                DataScope = "Self"
             };
             await dbContext.Roles.AddRangeAsync(adminRole, userRole);
             await dbContext.SaveChangesAsync();

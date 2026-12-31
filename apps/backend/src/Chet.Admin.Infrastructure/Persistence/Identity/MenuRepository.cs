@@ -40,7 +40,9 @@ public class MenuRepository : EfCoreRepository<MenuEntity>, IMenuRepository
     {
         return await _dbContext.UserRoles
             .Where(ur => ur.UserId == userId)
+            .Join(_dbContext.Roles.Where(role => role.IsEnabled), ur => ur.RoleId, role => role.Id, (ur, role) => ur)
             .Join(_dbContext.RoleMenus, ur => ur.RoleId, rm => rm.RoleId, (ur, rm) => rm)
+            .Where(rm => rm.Menu.IsEnabled)
             .Include(rm => rm.Menu)
             .Select(rm => rm.Menu)
             .Distinct()
@@ -69,9 +71,10 @@ public class MenuRepository : EfCoreRepository<MenuEntity>, IMenuRepository
     {
         return await _dbContext.UserRoles
             .Where(ur => ur.UserId == userId)
+            .Join(_dbContext.Roles.Where(role => role.IsEnabled), ur => ur.RoleId, role => role.Id, (ur, role) => ur)
             .Join(_dbContext.RoleMenus, ur => ur.RoleId, rm => rm.RoleId, (ur, rm) => rm)
             .Select(rm => rm.Menu)
-            .Where(m => (m.Type == "Button" || m.Type == "Api") && !string.IsNullOrEmpty(m.Permission))
+            .Where(m => m.IsEnabled && !string.IsNullOrEmpty(m.Permission))
             .Select(m => m.Permission!)
             .Distinct()
             .ToListAsync();

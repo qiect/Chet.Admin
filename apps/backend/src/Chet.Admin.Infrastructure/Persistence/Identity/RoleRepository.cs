@@ -35,7 +35,7 @@ public class RoleRepository : EfCoreRepository<RoleEntity>, IRoleRepository
     public async Task<IEnumerable<RoleEntity>> GetRolesByUserIdAsync(int userId)
     {
         return await _dbContext.UserRoles
-            .Where(ur => ur.UserId == userId)
+            .Where(ur => ur.UserId == userId && ur.Role.IsEnabled)
             .Include(ur => ur.Role)
             .Select(ur => ur.Role)
             .ToListAsync();

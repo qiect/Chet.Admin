@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.Audit.Contracts;
 using Chet.Admin.Application.Modules.Audit.Dtos;
 using Chet.Admin.Application.Common;
@@ -45,6 +46,7 @@ public class AuditLogsController : ControllerBase
     /// <returns>分页操作日志列表</returns>
     [HttpGet("paged")]
     [ProducesResponseType(typeof(PaginatedResponse<AuditLogDto>), StatusCodes.Status200OK)]
+    [RequirePermission("system:audit:list")]
     public async Task<IActionResult> GetPagedAuditLogs(
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
@@ -77,6 +79,7 @@ public class AuditLogsController : ControllerBase
     /// <returns>清理结果</returns>
     [HttpDelete("clear")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:audit:clear")]
     public async Task<IActionResult> ClearAuditLogs([FromQuery] DateTime before)
     {
         await _auditLogService.ClearBeforeAsync(before);

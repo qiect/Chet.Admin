@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.Identity.Contracts;
 using Chet.Admin.Application.Modules.Identity.Dtos;
 using Chet.Admin.Application.Common;
@@ -67,6 +68,7 @@ public class UsersController : ControllerBase
     /// <response code="200">成功返回用户列表</response>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:user:list")]
     public async Task<IActionResult> GetAllUsers()
     {
         var users = await _userService.GetAllUsersAsync();
@@ -113,11 +115,11 @@ public class UsersController : ControllerBase
     /// <response code="200">成功返回分页用户列表</response>
     [HttpGet("paged")]
     [ProducesResponseType(typeof(PaginatedResponse<UserDto>), StatusCodes.Status200OK)]
+    [RequirePermission("system:user:list")]
     public async Task<IActionResult> GetPagedUsers([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null)
     {
         var request = new PagedRequest { PageNumber = pageNumber, PageSize = pageSize, Keyword = keyword };
-        var currentUserId = GetUserId();
-        var result = await _userService.GetPagedUsersAsync(request, currentUserId);
+        var result = await _userService.GetPagedUsersAsync(request);
         return Ok(PaginatedResponse<UserDto>.Ok(result.Items, result.Metadata.TotalCount, result.Metadata.PageNumber, result.Metadata.PageSize, "Users retrieved successfully"));
     }
 
@@ -162,6 +164,7 @@ public class UsersController : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:user:list")]
     public async Task<IActionResult> GetUserById(int id)
     {
         var user = await _userService.GetUserByIdAsync(id);
@@ -210,6 +213,7 @@ public class UsersController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [RequirePermission("system:user:create")]
     public async Task<IActionResult> CreateUser(UserCreateDto userCreateDto)
     {
         var user = await _userService.CreateUserAsync(userCreateDto);
@@ -253,6 +257,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [RequirePermission("system:user:update")]
     public async Task<IActionResult> UpdateUser(int id, UserUpdateDto userUpdateDto)
     {
         await _userService.UpdateUserAsync(id, userUpdateDto);
@@ -291,6 +296,7 @@ public class UsersController : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:user:delete")]
     public async Task<IActionResult> DeleteUser(int id)
     {
         await _userService.DeleteUserAsync(id);
@@ -317,10 +323,19 @@ public class UsersController : ControllerBase
     [HttpPost("{id}/roles")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:user:update")]
     public async Task<IActionResult> AssignRoles(int id, [FromBody] List<int> roleIds)
     {
         await _userService.AssignRolesAsync(id, roleIds);
         return Ok(ApiResponse.Ok(null, "Roles assigned successfully"));
+    }
+
+    [HttpPost("{id}/unlock")]
+    [RequirePermission("system:user:update")]
+    public async Task<IActionResult> UnlockUser(int id)
+    {
+        await _userService.UnlockUserAsync(id);
+        return Ok(ApiResponse.Ok(null, "User unlocked successfully"));
     }
 
     private int? GetUserId()

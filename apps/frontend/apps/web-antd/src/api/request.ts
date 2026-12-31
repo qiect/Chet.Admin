@@ -59,15 +59,26 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
       error.response = { status: 401, data: { statusCode: 401 } };
       throw error;
     }
-    const resp = await refreshTokenApi({
-      accessToken: accessStore.accessToken,
-      refreshToken: accessStore.refreshToken,
-    });
-    const newAccessToken = resp.accessToken;
-    const newRefreshToken = resp.refreshToken;
-    accessStore.setAccessToken(newAccessToken);
-    accessStore.setRefreshToken(newRefreshToken);
-    return newAccessToken;
+    try {
+      const resp = await refreshTokenApi({
+        accessToken: accessStore.accessToken,
+        refreshToken: accessStore.refreshToken,
+      });
+      const newAccessToken = resp.accessToken;
+      const newRefreshToken = resp.refreshToken;
+      accessStore.setAccessToken(newAccessToken);
+      accessStore.setRefreshToken(newRefreshToken);
+      return newAccessToken;
+    } catch (refreshError: any) {
+      // baseRequestClient 会把错误响应解包成后端返回体（丢失 response 与 HTTP 状态码），
+      // 这里补回响应结构，让 errorMessageResponseInterceptor 能识别为 401 并静默处理
+      const error: any = new Error(refreshError?.message ?? 'Refresh token failed');
+      error.response = {
+        status: refreshError?.statusCode ?? 401,
+        data: refreshError ?? { statusCode: 401 },
+      };
+      throw error;
+    }
   }
 
   function formatToken(token: null | string) {

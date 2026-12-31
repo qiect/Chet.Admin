@@ -37,6 +37,9 @@ namespace Chet.Admin.UnitTests.Modules.Identity
             _mockMapper = new Mock<IMapper>();
             _mockLogger = new Mock<ILogger<UserService>>();
             var mockDataScopeService = new Mock<IDataScopeService>();
+            mockDataScopeService.Setup(x => x.ResolveAsync(It.IsAny<int>())).ReturnsAsync(DataScopeFilter.All());
+            var mockCurrentUser = new Mock<ICurrentUser>();
+            mockCurrentUser.SetupGet(x => x.UserId).Returns(100);
 
             _userService = new UserService(
                 _mockUserRepository.Object,
@@ -45,6 +48,7 @@ namespace Chet.Admin.UnitTests.Modules.Identity
                 _mockPasswordService.Object,
                 mockDataScopeService.Object,
                 _mockMapper.Object,
+                mockCurrentUser.Object,
                 _mockLogger.Object);
         }
 

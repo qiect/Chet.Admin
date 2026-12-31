@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.SystemSettings.Contracts;
 using Chet.Admin.Application.Modules.SystemSettings.Dtos;
 using Chet.Admin.Application.Common;
@@ -33,6 +34,7 @@ public class DashboardController : ControllerBase
     /// </summary>
     /// <returns>统计数据</returns>
     [HttpGet("stats")]
+    [RequirePermission("dashboard:view")]
     public async Task<IActionResult> GetStats()
     {
         var stats = await _dashboardService.GetStatsAsync();
@@ -45,6 +47,7 @@ public class DashboardController : ControllerBase
     /// <param name="days">统计天数</param>
     /// <returns>趋势数据</returns>
     [HttpGet("trend")]
+    [RequirePermission("dashboard:view")]
     public async Task<IActionResult> GetTrend([FromQuery] int days = 7)
     {
         var trend = await _dashboardService.GetTrendAsync(days);
@@ -57,6 +60,7 @@ public class DashboardController : ControllerBase
     /// <param name="count">返回条数</param>
     /// <returns>最近操作日志列表</returns>
     [HttpGet("recent-logs")]
+    [RequirePermission("dashboard:view")]
     public async Task<IActionResult> GetRecentLogs([FromQuery] int count = 10)
     {
         var logs = await _dashboardService.GetRecentLogsAsync(count);

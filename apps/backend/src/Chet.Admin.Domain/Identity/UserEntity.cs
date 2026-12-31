@@ -93,4 +93,7 @@ public class UserEntity : BaseEntity
 
     /// <summary>是否需要强制修改密码</summary>
     public bool MustChangePassword { get; set; } = false;
+
+    /// <summary>令牌版本号：登出、改密、强制下线、角色或权限变更时递增，使旧令牌立即失效</summary>
+    public int TokenVersion { get; set; }
 }

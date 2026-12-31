@@ -1,6 +1,7 @@
 using Serilog;
-using Serilog.Events;
+using Serilog.Filters;
 using Chet.Admin.Infrastructure.Logging;
+using Serilog.Events;
 
 namespace Chet.Admin.Api.Configurations;
 
@@ -48,7 +49,7 @@ public static class SerilogConfiguration
             
             // 添加敏感信息过滤器（可选）
             // 自动过滤包含密码、令牌等敏感信息的日志
-            // configuration.Filter.With<SensitiveDataLogFilter>();
+            configuration.Filter.With<SensitiveDataLogFilter>();
             
             // 开发环境特殊配置
             if (context.HostingEnvironment.IsDevelopment())

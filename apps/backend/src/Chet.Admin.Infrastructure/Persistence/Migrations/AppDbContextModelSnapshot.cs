@@ -15,7 +15,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.0");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
             modelBuilder.Entity("Chet.Admin.Domain.Audit.AuditLogEntity", b =>
                 {
@@ -105,138 +105,6 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogs", null, t =>
                         {
                             t.HasComment("操作日志表");
-                        });
-                });
-
-            modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("TEXT")
-                        .HasComment("部门编码");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("DepartmentEntityId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .HasComment("邮箱");
-
-                    b.Property<bool>("IsEnabled")
-                        .HasColumnType("INTEGER")
-                        .HasComment("是否启用");
-
-                    b.Property<string>("Leader")
-                        .HasMaxLength(50)
-                        .HasColumnType("TEXT")
-                        .HasComment("负责人");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .HasComment("部门名称");
-
-                    b.Property<int>("ParentId")
-                        .HasColumnType("INTEGER")
-                        .HasComment("父部门ID");
-
-                    b.Property<string>("Phone")
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT")
-                        .HasComment("联系电话");
-
-                    b.Property<int>("Sort")
-                        .HasColumnType("INTEGER")
-                        .HasComment("排序号");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Departments_Code");
-
-                    b.HasIndex("DepartmentEntityId");
-
-                    b.ToTable("Departments", null, t =>
-                        {
-                            t.HasComment("部门表");
-                        });
-                });
-
-            modelBuilder.Entity("Chet.Admin.Domain.SystemSettings.DictionaryEntity", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("DictType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("TEXT")
-                        .HasComment("字典类型编码");
-
-                    b.Property<bool>("IsEnabled")
-                        .HasColumnType("INTEGER")
-                        .HasComment("是否启用");
-
-                    b.Property<string>("Label")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .HasComment("字典标签");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .HasComment("字典名称");
-
-                    b.Property<int>("ParentId")
-                        .HasColumnType("INTEGER")
-                        .HasComment("父级ID");
-
-                    b.Property<string>("Remark")
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT")
-                        .HasComment("备注");
-
-                    b.Property<int>("Sort")
-                        .HasColumnType("INTEGER")
-                        .HasComment("排序号");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Value")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .HasComment("字典值");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DictType")
-                        .HasDatabaseName("IX_Dictionaries_DictType");
-
-                    b.ToTable("Dictionaries", null, t =>
-                        {
-                            t.HasComment("字典表");
                         });
                 });
 
@@ -393,6 +261,358 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleDataScopeDeptEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DepartmentId")
+                        .HasColumnType("INTEGER")
+                        .HasComment("部门ID");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("INTEGER")
+                        .HasComment("角色ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("RoleId", "DepartmentId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_RoleDataScopeDepts_Role_Dept");
+
+                    b.ToTable("RoleDataScopeDepts", null, t =>
+                        {
+                            t.HasComment("角色自定义数据权限部门关联表");
+                        });
+                });
+
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasComment("角色编码");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DataScope")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Self")
+                        .HasComment("数据权限范围：All/Dept/DeptAndChild/Self/Custom");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasComment("角色描述");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasComment("是否启用");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasComment("角色名称");
+
+                    b.Property<int>("Sort")
+                        .HasColumnType("INTEGER")
+                        .HasComment("排序号");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Roles_Code");
+
+                    b.ToTable("Roles", null, t =>
+                        {
+                            t.HasComment("角色表");
+                        });
+                });
+
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleMenuEntity", b =>
+                {
+                    b.Property<int>("RoleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MenuId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RoleId", "MenuId");
+
+                    b.HasIndex("MenuId");
+
+                    b.ToTable("RoleMenus", null, t =>
+                        {
+                            t.HasComment("角色菜单关联表");
+                        });
+                });
+
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Avatar")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Avatar")
+                        .HasComment("用户头像URL");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("CreatedAt")
+                        .HasComment("创建时间");
+
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("INTEGER")
+                        .HasComment("部门ID");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Email")
+                        .HasComment("用户邮箱，用于登录和通知");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("LockedUntil")
+                        .HasComment("锁定截止时间");
+
+                    b.Property<int>("LoginFailCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0)
+                        .HasColumnName("LoginFailCount")
+                        .HasComment("连续登录失败次数");
+
+                    b.Property<bool>("MustChangePassword")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("MustChangePassword")
+                        .HasComment("是否需要强制修改密码");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Name")
+                        .HasComment("用户名");
+
+                    b.Property<DateTime?>("PasswordChangedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("PasswordChangedAt")
+                        .HasComment("密码最后修改时间");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("PasswordHash")
+                        .HasComment("密码哈希值，使用 BCrypt 算法生成");
+
+                    b.Property<string>("RefreshToken")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("RefreshToken")
+                        .HasComment("刷新令牌，用于获取新的访问令牌");
+
+                    b.Property<DateTime?>("RefreshTokenExpiryTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("RefreshTokenExpiryTime")
+                        .HasComment("刷新令牌过期时间");
+
+                    b.Property<int>("TokenVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("UpdatedAt")
+                        .HasComment("更新时间");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("IX_Users_DepartmentId");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Users_Email");
+
+                    b.ToTable("Users", null, t =>
+                        {
+                            t.HasComment("用户信息表");
+                        });
+                });
+
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserRoleEntity", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("UserRoles", null, t =>
+                        {
+                            t.HasComment("用户角色关联表");
+                        });
+                });
+
+            modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasComment("部门编码");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DepartmentEntityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasComment("邮箱");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasComment("是否启用");
+
+                    b.Property<string>("Leader")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasComment("负责人");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasComment("部门名称");
+
+                    b.Property<int>("ParentId")
+                        .HasColumnType("INTEGER")
+                        .HasComment("父部门ID");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasComment("联系电话");
+
+                    b.Property<int>("Sort")
+                        .HasColumnType("INTEGER")
+                        .HasComment("排序号");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Departments_Code");
+
+                    b.HasIndex("DepartmentEntityId");
+
+                    b.ToTable("Departments", null, t =>
+                        {
+                            t.HasComment("部门表");
+                        });
+                });
+
+            modelBuilder.Entity("Chet.Admin.Domain.SystemSettings.DictionaryEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DictType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasComment("字典类型编码");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("INTEGER")
+                        .HasComment("是否启用");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasComment("字典标签");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasComment("字典名称");
+
+                    b.Property<int>("ParentId")
+                        .HasColumnType("INTEGER")
+                        .HasComment("父级ID");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasComment("备注");
+
+                    b.Property<int>("Sort")
+                        .HasColumnType("INTEGER")
+                        .HasComment("排序号");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasComment("字典值");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DictType")
+                        .HasDatabaseName("IX_Dictionaries_DictType");
+
+                    b.ToTable("Dictionaries", null, t =>
+                        {
+                            t.HasComment("字典表");
+                        });
+                });
+
             modelBuilder.Entity("Chet.Admin.Domain.SystemSettings.NotificationEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -483,230 +703,6 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleDataScopeDeptEntity", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("DepartmentId")
-                        .HasColumnType("INTEGER")
-                        .HasComment("部门ID");
-
-                    b.Property<int>("RoleId")
-                        .HasColumnType("INTEGER")
-                        .HasComment("角色ID");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DepartmentId");
-
-                    b.HasIndex("RoleId", "DepartmentId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_RoleDataScopeDepts_Role_Dept");
-
-                    b.ToTable("RoleDataScopeDepts", null, t =>
-                        {
-                            t.HasComment("角色自定义数据权限部门关联表");
-                        });
-                });
-
-            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleEntity", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("TEXT")
-                        .HasComment("角色编码");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("DataScope")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT")
-                        .HasDefaultValue("All")
-                        .HasComment("数据权限范围：All/Dept/DeptAndChild/Self/Custom");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT")
-                        .HasComment("角色描述");
-
-                    b.Property<bool>("IsEnabled")
-                        .HasColumnType("INTEGER")
-                        .HasComment("是否启用");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .HasComment("角色名称");
-
-                    b.Property<int>("Sort")
-                        .HasColumnType("INTEGER")
-                        .HasComment("排序号");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Roles_Code");
-
-                    b.ToTable("Roles", null, t =>
-                        {
-                            t.HasComment("角色表");
-                        });
-                });
-
-            modelBuilder.Entity("Chet.Admin.Domain.Identity.RoleMenuEntity", b =>
-                {
-                    b.Property<int>("RoleId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("MenuId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("RoleId", "MenuId");
-
-                    b.HasIndex("MenuId");
-
-                    b.ToTable("RoleMenus", null, t =>
-                        {
-                            t.HasComment("角色菜单关联表");
-                        });
-                });
-
-            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserRoleEntity", b =>
-                {
-                    b.Property<int>("UserId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("RoleId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("UserId", "RoleId");
-
-                    b.HasIndex("RoleId");
-
-                    b.ToTable("UserRoles", null, t =>
-                        {
-                            t.HasComment("用户角色关联表");
-                        });
-                });
-
-            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserEntity", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Avatar")
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT")
-                        .HasColumnName("Avatar")
-                        .HasComment("用户头像URL");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("CreatedAt")
-                        .HasComment("创建时间");
-
-                    b.Property<int?>("DepartmentId")
-                        .HasColumnType("INTEGER")
-                        .HasComment("部门ID");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("TEXT")
-                        .HasColumnName("Email")
-                        .HasComment("用户邮箱，用于登录和通知");
-
-                    b.Property<DateTime?>("LockedUntil")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("LockedUntil")
-                        .HasComment("锁定截止时间");
-
-                    b.Property<int>("LoginFailCount")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(0)
-                        .HasColumnName("LoginFailCount")
-                        .HasComment("连续登录失败次数");
-
-                    b.Property<bool>("MustChangePassword")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER")
-                        .HasDefaultValue(false)
-                        .HasColumnName("MustChangePassword")
-                        .HasComment("是否需要强制修改密码");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT")
-                        .HasColumnName("Name")
-                        .HasComment("用户名");
-
-                    b.Property<DateTime?>("PasswordChangedAt")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("PasswordChangedAt")
-                        .HasComment("密码最后修改时间");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("PasswordHash")
-                        .HasComment("密码哈希值，使用 BCrypt 算法生成");
-
-                    b.Property<string>("RefreshToken")
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT")
-                        .HasColumnName("RefreshToken")
-                        .HasComment("刷新令牌，用于获取新的访问令牌");
-
-                    b.Property<DateTime?>("RefreshTokenExpiryTime")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("RefreshTokenExpiryTime")
-                        .HasComment("刷新令牌过期时间");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("UpdatedAt")
-                        .HasComment("更新时间");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DepartmentId")
-                        .HasDatabaseName("IX_Users_DepartmentId");
-
-                    b.HasIndex("Email")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Users_Email");
-
-                    b.ToTable("Users", null, t =>
-                        {
-                            t.HasComment("用户信息表");
-                        });
-                });
-
-            modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
-                {
-                    b.HasOne("Chet.Admin.Domain.Organization.DepartmentEntity", null)
-                        .WithMany("Children")
-                        .HasForeignKey("DepartmentEntityId");
-                });
-
             modelBuilder.Entity("Chet.Admin.Domain.Identity.MenuEntity", b =>
                 {
                     b.HasOne("Chet.Admin.Domain.Identity.MenuEntity", null)
@@ -773,7 +769,9 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
                 {
-                    b.Navigation("Children");
+                    b.HasOne("Chet.Admin.Domain.Organization.DepartmentEntity", null)
+                        .WithMany("Children")
+                        .HasForeignKey("DepartmentEntityId");
                 });
 
             modelBuilder.Entity("Chet.Admin.Domain.Identity.MenuEntity", b =>
@@ -795,6 +793,11 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Chet.Admin.Domain.Identity.UserEntity", b =>
                 {
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("Chet.Admin.Domain.Organization.DepartmentEntity", b =>
+                {
+                    b.Navigation("Children");
                 });
 #pragma warning restore 612, 618
         }

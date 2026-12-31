@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.Organization.Contracts;
 using Chet.Admin.Application.Modules.Organization.Dtos;
 using Chet.Admin.Application.Common;
@@ -37,6 +38,7 @@ public class DepartmentsController : ControllerBase
     /// <returns>部门列表</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:dept:list")]
     public async Task<IActionResult> GetAllDepartments()
     {
         var departments = await _departmentService.GetAllDepartmentsAsync();
@@ -49,6 +51,7 @@ public class DepartmentsController : ControllerBase
     /// <returns>部门树</returns>
     [HttpGet("tree")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:dept:list")]
     public async Task<IActionResult> GetDepartmentTree()
     {
         var tree = await _departmentService.GetDepartmentTreeAsync();
@@ -64,6 +67,7 @@ public class DepartmentsController : ControllerBase
     /// <returns>分页部门列表</returns>
     [HttpGet("paged")]
     [ProducesResponseType(typeof(PaginatedResponse<DepartmentDto>), StatusCodes.Status200OK)]
+    [RequirePermission("system:dept:list")]
     public async Task<IActionResult> GetPagedDepartments([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null)
     {
         var request = new PagedRequest { PageNumber = pageNumber, PageSize = pageSize, Keyword = keyword };
@@ -79,6 +83,7 @@ public class DepartmentsController : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:dept:list")]
     public async Task<IActionResult> GetDepartmentById(int id)
     {
         var dept = await _departmentService.GetDepartmentByIdAsync(id);
@@ -93,6 +98,7 @@ public class DepartmentsController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [RequirePermission("system:dept:create")]
     public async Task<IActionResult> CreateDepartment(DepartmentCreateDto dto)
     {
         var dept = await _departmentService.CreateDepartmentAsync(dto);
@@ -107,6 +113,7 @@ public class DepartmentsController : ControllerBase
     /// <returns>更新结果</returns>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
+    [RequirePermission("system:dept:update")]
     public async Task<IActionResult> UpdateDepartment(int id, DepartmentUpdateDto dto)
     {
         await _departmentService.UpdateDepartmentAsync(id, dto);
@@ -120,6 +127,7 @@ public class DepartmentsController : ControllerBase
     /// <returns>删除结果</returns>
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
+    [RequirePermission("system:dept:delete")]
     public async Task<IActionResult> DeleteDepartment(int id)
     {
         await _departmentService.DeleteDepartmentAsync(id);

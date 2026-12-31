@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.Authorization.Contracts;
 using Chet.Admin.Application.Modules.Authorization.Dtos;
 using Chet.Admin.Application.Common;
@@ -37,6 +38,7 @@ public class RolesController : ControllerBase
     /// <returns>角色列表</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:role:list")]
     public async Task<IActionResult> GetAllRoles()
     {
         var roles = await _roleService.GetAllRolesAsync();
@@ -52,6 +54,7 @@ public class RolesController : ControllerBase
     /// <returns>分页角色列表</returns>
     [HttpGet("paged")]
     [ProducesResponseType(typeof(PaginatedResponse<RoleDto>), StatusCodes.Status200OK)]
+    [RequirePermission("system:role:list")]
     public async Task<IActionResult> GetPagedRoles([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null)
     {
         var request = new PagedRequest { PageNumber = pageNumber, PageSize = pageSize, Keyword = keyword };
@@ -67,6 +70,7 @@ public class RolesController : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:role:list")]
     public async Task<IActionResult> GetRoleById(int id)
     {
         var role = await _roleService.GetRoleByIdAsync(id);
@@ -81,6 +85,7 @@ public class RolesController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [RequirePermission("system:role:create")]
     public async Task<IActionResult> CreateRole(RoleCreateDto dto)
     {
         var role = await _roleService.CreateRoleAsync(dto);
@@ -96,6 +101,7 @@ public class RolesController : ControllerBase
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:role:update")]
     public async Task<IActionResult> UpdateRole(int id, RoleUpdateDto dto)
     {
         await _roleService.UpdateRoleAsync(id, dto);
@@ -110,6 +116,7 @@ public class RolesController : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:role:delete")]
     public async Task<IActionResult> DeleteRole(int id)
     {
         await _roleService.DeleteRoleAsync(id);
@@ -123,6 +130,7 @@ public class RolesController : ControllerBase
     /// <returns>菜单列表</returns>
     [HttpGet("{id}/menus")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:role:list")]
     public async Task<IActionResult> GetRoleMenus(int id)
     {
         var menus = await _roleService.GetRoleMenusAsync(id);
@@ -137,6 +145,7 @@ public class RolesController : ControllerBase
     /// <returns>分配结果</returns>
     [HttpPost("{id}/menus")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:role:update")]
     public async Task<IActionResult> AssignMenus(int id, [FromBody] List<int> menuIds)
     {
         await _roleService.AssignMenusAsync(id, menuIds);
@@ -151,6 +160,7 @@ public class RolesController : ControllerBase
     /// <returns>更新结果</returns>
     [HttpPut("{id}/data-scope")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:role:update")]
     public async Task<IActionResult> UpdateDataScope(int id, [FromBody] UpdateDataScopeDto dto)
     {
         await _roleService.UpdateDataScopeAsync(id, dto.DataScope, dto.CustomDeptIds);

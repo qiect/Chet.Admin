@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Abstractions;
 using Chet.Admin.Application.Modules.Identity.Contracts;
 using Chet.Admin.Application.Common;
@@ -43,6 +44,7 @@ public class OnlineUsersController : ControllerBase
     /// <returns>在线用户列表</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:online:list")]
     public IActionResult GetOnlineUsers()
     {
         var users = _onlineUserService.GetOnlineUsers();
@@ -63,6 +65,7 @@ public class OnlineUsersController : ControllerBase
     /// <returns>强制下线结果</returns>
     [HttpDelete("{userId}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:online:force-offline")]
     public async Task<IActionResult> ForceOffline(int userId)
     {
         // 1. 加入令牌黑名单并移除在线记录（使已签发的JWT立即失效）
@@ -75,6 +78,7 @@ public class OnlineUsersController : ControllerBase
             user.RefreshToken = null;
             user.RefreshTokenExpiryTime = null;
             _unitOfWork.Users.Update(user);
+            user.TokenVersion++;
             await _unitOfWork.SaveChangesAsync();
             _logger.LogInformation("RefreshToken cleared for forced-offline user {UserId}", userId);
         }

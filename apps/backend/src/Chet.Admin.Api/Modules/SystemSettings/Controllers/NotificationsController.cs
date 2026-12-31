@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.SystemSettings.Contracts;
 using Chet.Admin.Application.Modules.SystemSettings.Dtos;
 using Chet.Admin.Application.Common;
@@ -39,6 +40,7 @@ public class NotificationsController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [RequirePermission("system:notification:create")]
     public async Task<IActionResult> CreateNotification(CreateNotificationDto dto)
     {
         var senderId = GetUserId();
@@ -55,6 +57,7 @@ public class NotificationsController : ControllerBase
     /// <returns>分页通知列表</returns>
     [HttpGet("paged")]
     [ProducesResponseType(typeof(PaginatedResponse<NotificationDto>), StatusCodes.Status200OK)]
+    [RequirePermission("system:notification:list")]
     public async Task<IActionResult> GetPagedNotifications([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null)
     {
         var request = new PagedRequest { PageNumber = pageNumber, PageSize = pageSize, Keyword = keyword };
@@ -128,6 +131,7 @@ public class NotificationsController : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:notification:delete")]
     public async Task<IActionResult> DeleteNotification(int id)
     {
         await _notificationService.DeleteNotificationAsync(id);

@@ -1,4 +1,5 @@
 using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
 using Chet.Admin.Application.Modules.Organization.Contracts;
 using Chet.Admin.Application.Modules.Organization.Dtos;
 using Chet.Admin.Application.Modules.Organization.Services;
@@ -44,9 +45,18 @@ public sealed class DepartmentServiceTests
         repository.Verify(item => item.Delete(It.IsAny<DepartmentEntity>()), Times.Never);
     }
 
-    private static DepartmentService CreateService(Mock<IDepartmentRepository> repository) => new(
-        repository.Object,
-        new Mock<IUnitOfWork>().Object,
-        new Mock<IMapper>().Object,
-        new Mock<ILogger<DepartmentService>>().Object);
+    private static DepartmentService CreateService(Mock<IDepartmentRepository> repository)
+    {
+        var dataScope = new Mock<IDataScopeService>();
+        dataScope.Setup(item => item.ResolveAsync(It.IsAny<int>())).ReturnsAsync(DataScopeFilter.All());
+        var currentUser = new Mock<ICurrentUser>();
+        currentUser.SetupGet(item => item.UserId).Returns(1);
+        return new DepartmentService(
+            repository.Object,
+            new Mock<IUnitOfWork>().Object,
+            new Mock<IMapper>().Object,
+            dataScope.Object,
+            currentUser.Object,
+            new Mock<ILogger<DepartmentService>>().Object);
+    }
 }

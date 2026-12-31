@@ -1,10 +1,31 @@
+using Chet.Admin.Application.Configuration;
 using Chet.Admin.Application.Modules.Identity.Services;
 
 namespace Chet.Admin.UnitTests.Modules.Identity;
 
 public sealed class PasswordServiceTests
 {
-    private readonly PasswordService _service = new();
+    private readonly PasswordService _service = new(new AppSettings());
+
+    [Fact]
+    public void Validate_should_enforce_configured_complexity_policy()
+    {
+        var service = new PasswordService(new AppSettings
+        {
+            PasswordPolicy = new PasswordPolicySettings
+            {
+                MinLength = 10,
+                RequireUppercase = true,
+                RequireDigit = true,
+                RequireSpecialChar = true,
+            },
+        });
+
+        Assert.Throws<Chet.Admin.Application.Common.BadRequestException>(() => service.Validate("alllowercase1!"));
+        Assert.Throws<Chet.Admin.Application.Common.BadRequestException>(() => service.Validate("Short1!"));
+        Assert.Throws<Chet.Admin.Application.Common.BadRequestException>(() => service.Validate("AllLettersNoDigit!"));
+        service.Validate("Str0ngPassw0rd!");
+    }
 
     [Fact]
     public void Hash_and_verify_should_round_trip_a_valid_password()

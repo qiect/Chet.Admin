@@ -2,10 +2,12 @@
 // Copyright (c) Chet.Admin. All rights reserved.
 // </copyright>
 
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Api.Configurations;
 using Chet.Admin.Api.Filters;
 using Chet.Admin.Api.Middleware;
 using Chet.Admin.Application;
+using Chet.Admin.Application.Abstractions;
 using Chet.Admin.Application.Configuration;
 using Chet.Admin.Infrastructure;
 using Chet.Admin.Api.Converters;
@@ -48,6 +50,10 @@ if (builder.Environment.IsProduction() && appSettings.Jwt?.SecretKey == developm
     throw new InvalidOperationException("AppSettings:Jwt:SecretKey must be provided via environment/configuration in Production.");
 }
 builder.Services.AddSingleton(appSettings);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, PermissionAuthorizationHandler>();
 
 var dataDirectory = Path.Combine(Directory.GetCurrentDirectory(), "data");
 Directory.CreateDirectory(dataDirectory);
@@ -98,7 +104,8 @@ var app = builder.Build();
 // 第四阶段：数据库初始化
 // ============================================
 
-await app.Services.InitializeDatabaseAsync();
+var seedEnabled = !builder.Environment.IsProduction() || builder.Configuration.GetValue("Seed:Enabled", false);
+await app.Services.InitializeDatabaseAsync(seedEnabled);
 
 // ============================================
 // 第五阶段：中间件管道配置
@@ -128,7 +135,7 @@ app.UseMiddleware<AuditLogMiddleware>();
 // 添加在线用户追踪中间件，刷新用户活跃时间
 app.UseMiddleware<OnlineUserTrackingMiddleware>();
 
-var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), builder.Configuration["Storage:UploadsPath"] ?? "data/uploads");
+var uploadsDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), appSettings.Storage?.UploadsPath ?? "data/uploads"));
 if (!Directory.Exists(uploadsDir))
 {
     Directory.CreateDirectory(uploadsDir);
@@ -136,7 +143,8 @@ if (!Directory.Exists(uploadsDir))
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsDir),
-    RequestPath = "/uploads"
+    RequestPath = "/uploads",
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers["X-Content-Type-Options"] = "nosniff"
 });
 
 app.MapControllers();

@@ -23,7 +23,7 @@ namespace Chet.Admin.Infrastructure.Persistence.Identity
             builder.Property(e => e.Description).HasMaxLength(500).HasComment("角色描述");
             builder.Property(e => e.Sort).HasComment("排序号");
             builder.Property(e => e.IsEnabled).HasComment("是否启用");
-            builder.Property(e => e.DataScope).IsRequired().HasMaxLength(20).HasDefaultValue("All").HasComment("数据权限范围：All/Dept/DeptAndChild/Self/Custom");
+            builder.Property(e => e.DataScope).IsRequired().HasMaxLength(20).HasDefaultValue("Self").HasComment("数据权限范围：All/Dept/DeptAndChild/Self/Custom");
 
             builder.HasIndex(e => e.Code).IsUnique().HasDatabaseName("IX_Roles_Code");
         }

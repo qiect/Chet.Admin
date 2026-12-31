@@ -53,8 +53,6 @@ public class OnlineUserService : IOnlineUserService
         };
         _onlineUsers.AddOrUpdate(userId, info, (_, _) => info);
 
-        // 用户重新上线时清除可能存在的历史黑名单记录
-        RemoveFromBlacklist(userId);
     }
 
     /// <summary>

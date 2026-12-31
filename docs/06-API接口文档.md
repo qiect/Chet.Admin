@@ -57,12 +57,14 @@ Authorization: Bearer {accessToken}
 
 ### 3.3 安全特性
 
-- 登录限流：每 IP 每分钟最多 5 次请求
-- 注册限流：每 IP 每分钟最多 10 次请求
-- 连续失败 5 次锁定账户 15 分钟
-- 连续失败 3 次返回 `requireCaptcha: true`（需验证码）
-- 密码 BCrypt 哈希存储
-- 密码过期策略（默认 90 天）
+- 登录限流：每 IP 每分钟最多 5 次请求（验证码 30 次/分钟），仅信任受信任代理的转发头
+- 连续失败 5 次锁定账户 15 分钟（管理员可通过 `POST /users/{id}/unlock` 解锁）
+- 登录需携带图形验证码 `captchaId` / `captchaCode`（`AppSettings:Captcha:Enabled=true` 时）
+- 不提供公开自助注册，账号由管理员创建
+- 登出、改密、强制下线、角色/菜单变更会使旧访问令牌与刷新令牌失效
+- 密码 BCrypt 哈希存储，策略由 `AppSettings:PasswordPolicy` 校验
+- 密码过期策略（默认 90 天，过期后仅允许改密/登出/个人信息接口）
+- 业务接口按权限码校验（`[RequirePermission]`），数据受行级数据范围约束
 
 ## 4. 接口清单
 
@@ -70,7 +72,6 @@ Authorization: Bearer {accessToken}
 
 | 方法 | 路径 | 说明 | 认证 |
 | ---- | ---- | ---- | ---- |
-| POST | `/auth/register` | 注册新用户 | 否 |
 | GET | `/auth/captcha` | 获取图形验证码（SVG） | 否 |
 | POST | `/auth/login` | 登录获取令牌 | 否 |
 | POST | `/auth/refresh-token` | 刷新令牌 | 否 |
@@ -90,8 +91,8 @@ Content-Type: application/json
 {
   "email": "admin@example.com",
   "password": "Admin@123",
-  "captchaId": "可选",
-  "captchaCode": "可选"
+  "captchaId": "验证码接口返回的 id",
+  "captchaCode": "图形验证码"
 }
 ```
 
@@ -280,6 +281,6 @@ Content-Type: application/json
 | 接口 | 限制 |
 | ---- | ---- |
 | `/auth/login` | 每 IP 每分钟 5 次 |
-| `/auth/register` | 每 IP 每分钟 10 次 |
+| `/auth/captcha` | 每 IP 每分钟 30 次 |
 
 超限返回 `429 Too Many Requests`。

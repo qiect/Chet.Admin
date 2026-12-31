@@ -1,4 +1,5 @@
 using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Configuration;
 using Chet.Admin.Application.Modules.Files.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -12,6 +13,7 @@ public sealed class FileServiceTests
     {
         var service = new FileService(
             new Mock<IApplicationDbContext>().Object,
+            new AppSettings(),
             new Mock<ILogger<FileService>>().Object);
 
         await Assert.ThrowsAsync<Chet.Admin.Application.Common.BadRequestException>(() =>
@@ -23,6 +25,7 @@ public sealed class FileServiceTests
     {
         var service = new FileService(
             new Mock<IApplicationDbContext>().Object,
+            new AppSettings(),
             new Mock<ILogger<FileService>>().Object);
 
         await Assert.ThrowsAsync<Chet.Admin.Application.Common.BadRequestException>(() =>

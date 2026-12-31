@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.Authorization.Contracts;
 using Chet.Admin.Application.Modules.Authorization.Dtos;
 using Chet.Admin.Application.Common;
@@ -38,6 +39,7 @@ public class MenusController : ControllerBase
     /// <returns>菜单列表</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:menu:list")]
     public async Task<IActionResult> GetAllMenus()
     {
         var menus = await _menuService.GetAllMenusAsync();
@@ -50,6 +52,7 @@ public class MenusController : ControllerBase
     /// <returns>菜单树</returns>
     [HttpGet("tree")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:menu:list")]
     public async Task<IActionResult> GetMenuTree()
     {
         var tree = await _menuService.GetMenuTreeAsync();
@@ -78,6 +81,7 @@ public class MenusController : ControllerBase
     /// <returns>分页菜单列表</returns>
     [HttpGet("paged")]
     [ProducesResponseType(typeof(PaginatedResponse<MenuDto>), StatusCodes.Status200OK)]
+    [RequirePermission("system:menu:list")]
     public async Task<IActionResult> GetPagedMenus([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null)
     {
         var request = new PagedRequest { PageNumber = pageNumber, PageSize = pageSize, Keyword = keyword };
@@ -93,6 +97,7 @@ public class MenusController : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:menu:list")]
     public async Task<IActionResult> GetMenuById(int id)
     {
         var menu = await _menuService.GetMenuByIdAsync(id);
@@ -107,6 +112,7 @@ public class MenusController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [RequirePermission("system:menu:create")]
     public async Task<IActionResult> CreateMenu(MenuCreateDto dto)
     {
         var menu = await _menuService.CreateMenuAsync(dto);
@@ -121,6 +127,7 @@ public class MenusController : ControllerBase
     /// <returns>更新结果</returns>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
+    [RequirePermission("system:menu:update")]
     public async Task<IActionResult> UpdateMenu(int id, MenuUpdateDto dto)
     {
         await _menuService.UpdateMenuAsync(id, dto);
@@ -134,6 +141,7 @@ public class MenusController : ControllerBase
     /// <returns>删除结果</returns>
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
+    [RequirePermission("system:menu:delete")]
     public async Task<IActionResult> DeleteMenu(int id)
     {
         await _menuService.DeleteMenuAsync(id);

@@ -18,7 +18,6 @@ namespace Chet.Admin.Application.Modules.Identity.Contracts
         /// 用户注册
         /// </summary>
         /// <param name="registerDto">注册DTO，包含用户名、邮箱和密码</param>
-        Task RegisterAsync(RegisterDto registerDto);
 
         /// <summary>
         /// 刷新访问令牌

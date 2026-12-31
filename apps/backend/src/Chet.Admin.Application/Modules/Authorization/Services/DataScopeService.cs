@@ -1,15 +1,10 @@
 using Chet.Admin.Application.Abstractions;
 using Chet.Admin.Application.Modules.Authorization.Contracts;
-using Chet.Admin.Domain.Organization;
-using Chet.Admin.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Chet.Admin.Application.Modules.Authorization.Services;
 
-/// <summary>
-/// 数据权限服务实现
-/// </summary>
 public class DataScopeService : IDataScopeService
 {
     private readonly IApplicationDbContext _dbContext;
@@ -21,122 +16,87 @@ public class DataScopeService : IDataScopeService
         _logger = logger;
     }
 
-    /// <summary>
-    /// 获取用户可访问的部门ID列表
-    /// </summary>
-    /// <param name="userId">用户ID</param>
-    /// <returns>可访问的部门ID列表</returns>
-    public async Task<List<int>> GetAccessibleDeptIdsAsync(int userId)
+    public async Task<DataScopeFilter> ResolveAsync(int userId)
     {
-        // 获取用户角色
-        var roleIds = await _dbContext.UserRoles
+        var roles = await _dbContext.UserRoles
             .AsNoTracking()
             .Where(ur => ur.UserId == userId)
-            .Select(ur => ur.RoleId)
+            .Join(_dbContext.Roles.AsNoTracking().Where(r => r.IsEnabled), ur => ur.RoleId, r => r.Id, (ur, r) => new { r.Id, r.DataScope })
             .ToListAsync();
 
-        if (roleIds.Count == 0) return new List<int>();
+        if (roles.Count == 0)
+        {
+            return DataScopeFilter.SelfOnly();
+        }
 
-        // 获取角色及其数据权限范围
-        var roles = await _dbContext.Roles
+        if (roles.Any(role => role.DataScope == "All"))
+        {
+            return DataScopeFilter.All();
+        }
+
+        var userDepartmentId = await _dbContext.Users
             .AsNoTracking()
-            .Where(r => roleIds.Contains(r.Id))
-            .Select(r => new { r.Id, r.DataScope })
-            .ToListAsync();
+            .Where(u => u.Id == userId)
+            .Select(u => u.DepartmentId)
+            .FirstOrDefaultAsync();
 
-        // 如果任一角色拥有 All 范围，返回所有部门
-        if (roles.Any(r => r.DataScope == "All"))
-            return await _dbContext.Departments.AsNoTracking().Select(d => d.Id).ToListAsync();
+        var departmentIds = new HashSet<int>();
+        var needsChildren = roles.Any(role => role.DataScope == "DeptAndChild");
 
-        var result = new HashSet<int>();
-
-        // 获取用户所属部门
-        var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
-        if (user == null) return new List<int>();
+        if (needsChildren && userDepartmentId.HasValue)
+        {
+            departmentIds.Add(userDepartmentId.Value);
+            await AddDepartmentSubtreeAsync(userDepartmentId.Value, departmentIds);
+        }
 
         foreach (var role in roles)
         {
             switch (role.DataScope)
             {
                 case "Dept":
-                    if (user.DepartmentId.HasValue)
-                        result.Add(user.DepartmentId.Value);
-                    break;
-
-                case "DeptAndChild":
-                    if (user.DepartmentId.HasValue)
+                    if (userDepartmentId.HasValue)
                     {
-                        result.Add(user.DepartmentId.Value);
-                        await AddChildDeptsAsync(user.DepartmentId.Value, result);
+                        departmentIds.Add(userDepartmentId.Value);
                     }
                     break;
 
-                case "Self":
-                    // Self 范围不添加任何部门
-                    break;
-
                 case "Custom":
-                    var customDepts = await _dbContext.RoleDataScopeDepts
+                    var customDepartmentIds = await _dbContext.RoleDataScopeDepts
                         .AsNoTracking()
-                        .Where(rd => rd.RoleId == role.Id)
-                        .Select(rd => rd.DepartmentId)
+                        .Where(item => item.RoleId == role.Id)
+                        .Select(item => item.DepartmentId)
                         .ToListAsync();
-                    foreach (var d in customDepts) result.Add(d);
+                    foreach (var departmentId in customDepartmentIds)
+                    {
+                        departmentIds.Add(departmentId);
+                    }
                     break;
             }
         }
 
-        return result.ToList();
-    }
+        _logger.LogInformation("Resolved data scope for user {UserId}: {DepartmentCount} department(s)", userId, departmentIds.Count);
 
-    /// <summary>
-    /// 获取用户的数据权限范围
-    /// </summary>
-    /// <param name="userId">用户ID</param>
-    /// <returns>数据权限范围字符串（All、DeptAndChild、Dept、Custom、Self）</returns>
-    public async Task<string> GetDataScopeAsync(int userId)
-    {
-        var roleIds = await _dbContext.UserRoles
-            .AsNoTracking()
-            .Where(ur => ur.UserId == userId)
-            .Select(ur => ur.RoleId)
-            .ToListAsync();
-
-        if (roleIds.Count == 0) return "Self";
-
-        var scopes = await _dbContext.Roles
-            .AsNoTracking()
-            .Where(r => roleIds.Contains(r.Id))
-            .Select(r => r.DataScope)
-            .ToListAsync();
-
-        // 返回最宽松的范围
-        if (scopes.Contains("All")) return "All";
-        if (scopes.Contains("DeptAndChild")) return "DeptAndChild";
-        if (scopes.Contains("Dept")) return "Dept";
-        if (scopes.Contains("Custom")) return "Custom";
-        return "Self";
-    }
-
-    /// <summary>
-    /// 递归获取指定部门的所有子部门ID
-    /// </summary>
-    /// <param name="parentId">父部门ID</param>
-    /// <param name="result">用于收集子部门ID的集合</param>
-    private async Task AddChildDeptsAsync(int parentId, HashSet<int> result)
-    {
-        var children = await _dbContext.Departments
-            .AsNoTracking()
-            .Where(d => d.ParentId == parentId)
-            .Select(d => d.Id)
-            .ToListAsync();
-
-        foreach (var child in children)
+        return new DataScopeFilter
         {
-            if (result.Add(child))
-            {
-                await AddChildDeptsAsync(child, result);
-            }
+            IsAll = false,
+            IncludeSelf = true,
+            DepartmentIds = departmentIds,
+        };
+    }
+
+    private async Task AddDepartmentSubtreeAsync(int rootDepartmentId, HashSet<int> visited)
+    {
+        var frontier = new List<int> { rootDepartmentId };
+
+        while (frontier.Count > 0)
+        {
+            var children = await _dbContext.Departments
+                .AsNoTracking()
+                .Where(department => frontier.Contains(department.ParentId))
+                .Select(department => department.Id)
+                .ToListAsync();
+
+            frontier = children.Where(visited.Add).ToList();
         }
     }
 }

@@ -11,7 +11,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Data Source=/data/Chet.Admin.db
       - DataProtection__KeysPath=/data/keys
-      - Storage__UploadsPath=/data/uploads
+      - AppSettings__Storage__UploadsPath=/data/uploads
       - AppSettings__Jwt__SecretKey=${JWT_SECRET_KEY:?JWT_SECRET_KEY must be set in .env or the shell}
       - AppSettings__Redis__Enabled=${REDIS_ENABLED:-false}
       - AppSettings__Redis__ConnectionString=redis:6379

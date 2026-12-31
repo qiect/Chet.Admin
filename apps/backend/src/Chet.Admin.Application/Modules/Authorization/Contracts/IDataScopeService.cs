@@ -1,21 +1,25 @@
 namespace Chet.Admin.Application.Modules.Authorization.Contracts;
 
 /// <summary>
-/// 数据权限范围服务接口
+/// 解析后的数据范围过滤条件：全部可见，或限定为本人以及若干部门内的数据。
 /// </summary>
+public sealed class DataScopeFilter
+{
+    public bool IsAll { get; init; }
+
+    public bool IncludeSelf { get; init; } = true;
+
+    public IReadOnlySet<int> DepartmentIds { get; init; } = new HashSet<int>();
+
+    public static DataScopeFilter All() => new() { IsAll = true, IncludeSelf = true };
+
+    public static DataScopeFilter SelfOnly() => new() { IsAll = false, IncludeSelf = true };
+}
+
 public interface IDataScopeService
 {
     /// <summary>
-    /// 获取用户可访问的部门ID列表
+    /// 汇总用户所有启用角色的数据范围：任一角色为 All 则全量，否则返回本人 + 各角色授权的部门并集。
     /// </summary>
-    /// <param name="userId">用户ID</param>
-    /// <returns>可访问的部门ID列表</returns>
-    Task<List<int>> GetAccessibleDeptIdsAsync(int userId);
-
-    /// <summary>
-    /// 获取用户的数据权限范围
-    /// </summary>
-    /// <param name="userId">用户ID</param>
-    /// <returns>数据权限范围标识</returns>
-    Task<string> GetDataScopeAsync(int userId);
+    Task<DataScopeFilter> ResolveAsync(int userId);
 }

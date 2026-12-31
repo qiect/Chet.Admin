@@ -24,6 +24,9 @@ namespace Chet.Admin.Application.Configuration
         /// 密码策略配置设置
         /// </summary>
         public PasswordPolicySettings? PasswordPolicy { get; set; }
+        public StorageSettings? Storage { get; set; }
+        public CaptchaSettings? Captcha { get; set; }
+        public LoginLockoutSettings? LoginLockout { get; set; }
     }
 
     /// <summary>
@@ -122,5 +125,21 @@ namespace Chet.Admin.Application.Configuration
         /// 是否要求包含特殊字符
         /// </summary>
         public bool RequireSpecialChar { get; set; } = false;
+    }
+
+    public class StorageSettings
+    {
+        public string UploadsPath { get; set; } = "data/uploads";
+    }
+
+    public class CaptchaSettings
+    {
+        public bool Enabled { get; set; } = true;
+    }
+
+    public class LoginLockoutSettings
+    {
+        public int MaxFailCount { get; set; } = 5;
+        public int LockMinutes { get; set; } = 15;
     }
 }

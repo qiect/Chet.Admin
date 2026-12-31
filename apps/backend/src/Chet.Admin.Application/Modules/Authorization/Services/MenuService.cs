@@ -1,16 +1,13 @@
 using Chet.Admin.Application.Abstractions;
-using Chet.Admin.Application.Modules.Authorization.Contracts;
-using Chet.Admin.Domain.Identity;
-using Chet.Admin.Application.Modules.Authorization.Dtos;
 using Chet.Admin.Application.Common;
+using Chet.Admin.Application.Modules.Authorization.Contracts;
+using Chet.Admin.Application.Modules.Authorization.Dtos;
+using Chet.Admin.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Chet.Admin.Application.Modules.Authorization.Services;
 
-/// <summary>
-/// 菜单服务实现
-/// </summary>
 public class MenuService : IMenuService
 {
     private readonly IMenuRepository _menuRepository;
@@ -30,11 +27,6 @@ public class MenuService : IMenuService
         _logger = logger;
     }
 
-    /// <summary>
-    /// 根据ID获取菜单信息
-    /// </summary>
-    /// <param name="id">菜单ID</param>
-    /// <returns>菜单数据传输对象</returns>
     public async Task<MenuDto> GetMenuByIdAsync(int id)
     {
         _logger.LogInformation("Getting menu by id: {Id}", id);
@@ -43,10 +35,6 @@ public class MenuService : IMenuService
         return _mapper.Map<MenuDto>(menu);
     }
 
-    /// <summary>
-    /// 获取所有菜单列表
-    /// </summary>
-    /// <returns>菜单数据传输对象集合</returns>
     public async Task<IEnumerable<MenuDto>> GetAllMenusAsync()
     {
         _logger.LogInformation("Getting all menus");
@@ -54,10 +42,6 @@ public class MenuService : IMenuService
         return _mapper.Map<IEnumerable<MenuDto>>(menus);
     }
 
-    /// <summary>
-    /// 获取菜单树形结构
-    /// </summary>
-    /// <returns>菜单树形结构集合</returns>
     public async Task<IEnumerable<MenuTreeDto>> GetMenuTreeAsync()
     {
         _logger.LogInformation("Getting menu tree");
@@ -66,35 +50,24 @@ public class MenuService : IMenuService
         return BuildMenuTree(menuDtos, 0);
     }
 
-    /// <summary>
-    /// 获取当前用户的菜单树形结构
-    /// 仅包含用户被分配的菜单及其所有祖先菜单，确保树形层级完整
-    /// </summary>
-    /// <param name="userId">用户ID</param>
-    /// <returns>菜单树形结构集合</returns>
     public async Task<IEnumerable<MenuTreeDto>> GetMyMenuTreeAsync(int userId)
     {
         _logger.LogInformation("Getting menu tree for user: {UserId}", userId);
-
         var allMenus = (await _menuRepository.GetAllAsync()).ToList();
         var userMenus = (await _menuRepository.GetMenusByUserIdAsync(userId)).ToList();
-
         if (userMenus.Count == 0)
         {
             return [];
         }
 
-        // 收集需要包含的菜单ID（被分配的菜单 + 其所有祖先菜单）
         var includedIds = new HashSet<int>();
         var menuById = allMenus.ToDictionary(m => m.Id);
-
         foreach (var menu in userMenus)
         {
             var current = menu;
             while (current != null && includedIds.Add(current.Id))
             {
-                if (current.ParentId > 0
-                    && menuById.TryGetValue(current.ParentId, out var parent))
+                if (current.ParentId > 0 && menuById.TryGetValue(current.ParentId, out var parent))
                 {
                     current = parent;
                 }
@@ -110,43 +83,29 @@ public class MenuService : IMenuService
         return BuildMenuTree(menuDtos, 0);
     }
 
-    /// <summary>
-    /// 分页查询菜单列表
-    /// </summary>
-    /// <param name="request">分页请求参数</param>
-    /// <returns>分页菜单列表</returns>
     public async Task<PagedResult<MenuDto>> GetPagedMenusAsync(PagedRequest request)
     {
         _logger.LogInformation("Getting paged menus: Page {PageNumber}, Size {PageSize}", request.PageNumber, request.PageSize);
         request.Normalize();
+        var dbContext = _unitOfWork.DbContext;
+        var query = dbContext.Menus.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.Keyword))
         {
-            var dbContext = _unitOfWork.DbContext;
             var keyword = request.Keyword.Trim();
-            var query = dbContext.Menus.AsNoTracking()
-                .Where(m => m.Name.Contains(keyword) || m.Path.Contains(keyword));
-
-            var totalCount = await query.CountAsync();
-            var items = await query
-                .Skip(request.Skip)
-                .Take(request.PageSize)
-                .ToListAsync();
-
-            var menuDtos = _mapper.Map<List<MenuDto>>(items);
-            return new PagedResult<MenuDto>(menuDtos, request.PageNumber, request.PageSize, totalCount);
+            query = query.Where(m => m.Name.Contains(keyword) || m.Path.Contains(keyword));
         }
 
-        var pagedMenus = await _menuRepository.GetPagedAsync(request);
-        var menuDtos2 = _mapper.Map<List<MenuDto>>(pagedMenus.Items);
-        return new PagedResult<MenuDto>(menuDtos2, request.PageNumber, request.PageSize, pagedMenus.Metadata.TotalCount);
+        var totalCount = await query.CountAsync();
+        var items = await query
+            .OrderBy(m => m.Sort)
+            .Skip(request.Skip)
+            .Take(request.PageSize)
+            .ToListAsync();
+        var menuDtos = _mapper.Map<List<MenuDto>>(items);
+        return new PagedResult<MenuDto>(menuDtos, request.PageNumber, request.PageSize, totalCount);
     }
 
-    /// <summary>
-    /// 创建菜单
-    /// </summary>
-    /// <param name="dto">菜单创建信息</param>
-    /// <returns>创建后的菜单数据传输对象</returns>
     public async Task<MenuDto> CreateMenuAsync(MenuCreateDto dto)
     {
         _logger.LogInformation("Creating menu: {Name}", dto.Name);
@@ -161,18 +120,12 @@ public class MenuService : IMenuService
         return _mapper.Map<MenuDto>(menu);
     }
 
-    /// <summary>
-    /// 更新菜单信息
-    /// </summary>
-    /// <param name="id">菜单ID</param>
-    /// <param name="dto">菜单更新信息</param>
     public async Task UpdateMenuAsync(int id, MenuUpdateDto dto)
     {
         _logger.LogInformation("Updating menu: {Id}", id);
         var menu = await _menuRepository.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(MenuEntity), id);
 
-        // 校验父级，避免出现自引用或环导致树形结构无限递归
         if (dto.ParentId is > 0)
         {
             var parentId = dto.ParentId.Value;
@@ -194,6 +147,7 @@ public class MenuService : IMenuService
                 {
                     throw new BadRequestException("不能将菜单移动到其子级菜单下");
                 }
+
                 currentId = allMenus.FirstOrDefault(m => m.Id == currentId)?.ParentId ?? 0;
             }
         }
@@ -201,19 +155,14 @@ public class MenuService : IMenuService
         _mapper.Map(dto, menu);
         _menuRepository.Update(menu);
         await _menuRepository.SaveChangesAsync();
+        await BumpAllUsersTokenVersionAsync();
     }
 
-    /// <summary>
-    /// 删除菜单
-    /// </summary>
-    /// <param name="id">菜单ID</param>
     public async Task DeleteMenuAsync(int id)
     {
         _logger.LogInformation("Deleting menu: {Id}", id);
         var menu = await _menuRepository.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(MenuEntity), id);
-
-        // 存在子菜单时禁止删除，否则子菜单会变成无法展示的孤儿节点
         var allMenus = await _menuRepository.GetAllAsync();
         if (allMenus.Any(m => m.ParentId == id))
         {
@@ -222,14 +171,15 @@ public class MenuService : IMenuService
 
         _menuRepository.Delete(menu);
         await _menuRepository.SaveChangesAsync();
+        await BumpAllUsersTokenVersionAsync();
     }
 
-    /// <summary>
-    /// 递归构建菜单树形结构
-    /// </summary>
-    /// <param name="allMenus">所有菜单列表</param>
-    /// <param name="parentId">父节点ID</param>
-    /// <returns>树形结构菜单集合</returns>
+    private async Task BumpAllUsersTokenVersionAsync()
+    {
+        await _unitOfWork.DbContext.Users.ExecuteUpdateAsync(
+            setters => setters.SetProperty(user => user.TokenVersion, user => user.TokenVersion + 1));
+    }
+
     private static IEnumerable<MenuTreeDto> BuildMenuTree(List<MenuTreeDto> allMenus, int parentId)
     {
         return allMenus

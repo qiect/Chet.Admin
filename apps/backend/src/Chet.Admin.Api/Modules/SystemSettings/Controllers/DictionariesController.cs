@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using Chet.Admin.Application.Modules.SystemSettings.Contracts;
 using Chet.Admin.Application.Modules.SystemSettings.Dtos;
 using Chet.Admin.Application.Common;
@@ -37,6 +38,7 @@ public class DictionariesController : ControllerBase
     /// <returns>字典列表</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:dict:list")]
     public async Task<IActionResult> GetAllDictionaries()
     {
         var dictionaries = await _dictionaryService.GetAllDictionariesAsync();
@@ -53,6 +55,7 @@ public class DictionariesController : ControllerBase
     /// <returns>分页字典列表</returns>
     [HttpGet("paged")]
     [ProducesResponseType(typeof(PaginatedResponse<DictionaryDto>), StatusCodes.Status200OK)]
+    [RequirePermission("system:dict:list")]
     public async Task<IActionResult> GetPagedDictionaries([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null, [FromQuery] string? dictType = null)
     {
         var request = new PagedRequest { PageNumber = pageNumber, PageSize = pageSize, Keyword = keyword, DictType = dictType };
@@ -67,6 +70,7 @@ public class DictionariesController : ControllerBase
     /// <returns>字典列表</returns>
     [HttpGet("type/{dictType}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:dict:list")]
     public async Task<IActionResult> GetByDictType(string dictType)
     {
         var dictionaries = await _dictionaryService.GetByDictTypeAsync(dictType);
@@ -81,6 +85,7 @@ public class DictionariesController : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [RequirePermission("system:dict:list")]
     public async Task<IActionResult> GetDictionaryById(int id)
     {
         var dict = await _dictionaryService.GetDictionaryByIdAsync(id);
@@ -95,6 +100,7 @@ public class DictionariesController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [RequirePermission("system:dict:create")]
     public async Task<IActionResult> CreateDictionary(DictionaryCreateDto dto)
     {
         var dict = await _dictionaryService.CreateDictionaryAsync(dto);
@@ -109,6 +115,7 @@ public class DictionariesController : ControllerBase
     /// <returns>更新结果</returns>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
+    [RequirePermission("system:dict:update")]
     public async Task<IActionResult> UpdateDictionary(int id, DictionaryUpdateDto dto)
     {
         await _dictionaryService.UpdateDictionaryAsync(id, dto);
@@ -122,6 +129,7 @@ public class DictionariesController : ControllerBase
     /// <returns>删除结果</returns>
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status204NoContent)]
+    [RequirePermission("system:dict:delete")]
     public async Task<IActionResult> DeleteDictionary(int id)
     {
         await _dictionaryService.DeleteDictionaryAsync(id);
@@ -135,6 +143,7 @@ public class DictionariesController : ControllerBase
     /// <returns>字典项列表</returns>
     [HttpGet("code/{code}")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:dict:list")]
     public async Task<IActionResult> GetDictionaryByCode(string code)
     {
         var items = await _dictionaryService.GetItemsByCodeAsync(code);

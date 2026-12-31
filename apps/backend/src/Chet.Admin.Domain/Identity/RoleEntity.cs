@@ -33,7 +33,7 @@ namespace Chet.Admin.Domain.Identity
         /// <summary>
         /// 数据权限范围：All/Dept/DeptAndChild/Self/Custom
         /// </summary>
-        public string DataScope { get; set; } = "All";
+        public string DataScope { get; set; } = "Self";
 
         /// <summary>
         /// 用户角色关联

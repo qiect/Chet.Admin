@@ -22,7 +22,7 @@ dotnet restore .\Chet.Admin.slnx -p:RestoreDisableParallel=true -m:1
 dotnet run --project .\src\Chet.Admin.Api\Chet.Admin.Api.csproj
 ```
 
-默认监听 `http://localhost:5000`。启动阶段执行 `src/Chet.Admin.Infrastructure/Persistence/Migrations` 下的 migration，并写入幂等种子数据。运行时产物统一放在 `src/Chet.Admin.Api/data/`（数据库、DataProtection 密钥、上传文件）和 `logs/`。
+默认监听 `http://localhost:5000`。启动阶段执行 `src/Chet.Admin.Infrastructure/Persistence/Migrations` 下的 migration，并在非 `Production` 环境写入幂等种子数据（`Production` 默认不播种，可用 `Seed__Enabled=true` 显式开启）。运行时产物统一放在 `src/Chet.Admin.Api/data/`（数据库、DataProtection 密钥、上传文件）和 `logs/`。
 
 ## 配置
 
@@ -31,14 +31,29 @@ dotnet run --project .\src\Chet.Admin.Api\Chet.Admin.Api.csproj
 ```text
 ConnectionStrings__DefaultConnection=Data Source=/data/Chet.Admin.db
 DataProtection__KeysPath=/data/keys
-Storage__UploadsPath=/data/uploads
+AppSettings__Storage__UploadsPath=/data/uploads
 AppSettings__Jwt__SecretKey=<32+ chars strong secret>
+AppSettings__Captcha__Enabled=true
 AppSettings__Redis__Enabled=false
+RateLimiting__Enabled=true
+RateLimiting__TrustedProxies__0=10.0.0.10
 Cors__AllowedOrigins__0=https://admin.example.com
 AllowedHosts=admin.example.com
 ```
 
 SQLite 适合单实例部署，多实例部署应切换到支持共享连接的数据库；`Chet.Admin.Worker` 与 API 共用同一数据库时应避免同时写入。
+
+限流默认信任直连地址，只有配置在 `RateLimiting:TrustedProxies` 中的反向代理才会采信 `X-Forwarded-For` / `X-Real-IP`。
+
+## 安全基线
+
+- 不提供公开自助注册，账号由管理员通过 `POST /api/v1/users` 创建；新账号或管理员重置密码后需修改密码。
+- 所有业务接口按菜单/按钮权限码校验（`[RequirePermission("...")]`，JWT 中 `permission` 声明或 `admin` 角色）。
+- 用户、部门、审计日志查询与用户写操作均受数据范围约束（`All / Self / Dept / DeptAndChild / Custom`），默认角色数据范围为 `Self`。
+- 登录默认要求图形验证码（`AppSettings:Captcha:Enabled`）；连续失败 5 次锁定 15 分钟，管理员可通过 `POST /api/v1/users/{id}/unlock` 解锁。
+- 登出、改密、强制下线、角色/菜单权限变更会递增用户 `TokenVersion`，旧访问令牌立即失效；刷新令牌仅以 SHA-256 摘要存库，登出/改密/强制下线时清除。
+- 密码策略由 `AppSettings:PasswordPolicy` 统一校验；密码过期或被要求改密时，除改密/登出/个人信息外的接口返回 403。
+- 上传文件校验扩展名白名单、服务端 Content-Type 与文件头签名，并存放在 `AppSettings:Storage:UploadsPath`；审计日志对请求体中的密码/令牌字段脱敏。
 
 ## 数据库迁移
 

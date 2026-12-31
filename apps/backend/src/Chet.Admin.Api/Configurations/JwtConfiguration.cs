@@ -1,7 +1,10 @@
+using Chet.Admin.Api.Middleware;
+using Chet.Admin.Application.Abstractions;
 using Chet.Admin.Application.Configuration;
 using Chet.Admin.Application.Modules.Identity.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -11,16 +14,10 @@ using System.Text.Encodings.Web;
 
 namespace Chet.Admin.Api.Configurations;
 
-/// <summary>
-/// JWT认证配置类
-/// </summary>
 public static class JwtConfiguration
 {
-    /// <summary>
-    /// 配置JWT认证
-    /// </summary>
-    /// <param name="services">IServiceCollection实例</param>
-    /// <param name="appSettings">应用程序配置实例</param>
+    public const string MustChangePasswordItemKey = "MustChangePassword";
+
     public static void ConfigureJwt(this IServiceCollection services, AppSettings appSettings)
     {
         if (appSettings?.Jwt != null && appSettings.Jwt.Enabled)
@@ -45,49 +42,71 @@ public static class JwtConfiguration
                         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
                     };
 
-                    // JWT过期或无效时返回401而非500
                     options.Events = new JwtBearerEvents
                     {
-                        OnTokenValidated = context =>
+                        OnTokenValidated = async context =>
                         {
-                            // 令牌验证通过后，检查是否在强制下线黑名单中
-                            var jwtToken = context.SecurityToken as JwtSecurityToken;
-                            if (jwtToken == null)
+                            var securityToken = context.SecurityToken;
+                            var principal = context.Principal;
+                            if (securityToken == null || principal == null)
                             {
-                                return Task.CompletedTask;
+                                return;
                             }
 
-                            // 获取用户ID（Sub声明可能被映射为NameIdentifier）
-                            var userIdClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)
-                                          ?? context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub);
+                            var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier)
+                                          ?? principal.FindFirst(JwtRegisteredClaimNames.Sub);
                             if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out var userId))
                             {
-                                return Task.CompletedTask;
+                                return;
                             }
 
-                            // 从DI容器解析在线用户服务
                             var onlineUserService = context.HttpContext.RequestServices.GetService<IOnlineUserService>();
-                            if (onlineUserService == null)
-                            {
-                                return Task.CompletedTask;
-                            }
-
-                            // 检查令牌是否已被吊销（签发时间早于吊销时间则拒绝）
-                            if (onlineUserService.IsTokenRevoked(userId, jwtToken.ValidFrom))
+                            if (onlineUserService != null && onlineUserService.IsTokenRevoked(userId, securityToken.ValidFrom))
                             {
                                 context.Fail("Token has been revoked");
+                                return;
                             }
 
-                            return Task.CompletedTask;
+                            var dbContext = context.HttpContext.RequestServices.GetService<IApplicationDbContext>();
+                            if (dbContext == null)
+                            {
+                                return;
+                            }
+
+                            var user = await dbContext.Users
+                                .AsNoTracking()
+                                .FirstOrDefaultAsync(u => u.Id == userId, context.HttpContext.RequestAborted);
+                            if (user == null)
+                            {
+                                context.Fail("User no longer exists");
+                                return;
+                            }
+
+                            var versionClaim = principal.FindFirst("token_version")?.Value;
+                            if (!int.TryParse(versionClaim, out var tokenVersion) || tokenVersion != user.TokenVersion)
+                            {
+                                context.Fail("Token has been revoked");
+                                return;
+                            }
+
+                            var settings = context.HttpContext.RequestServices.GetService<AppSettings>();
+                            var mustChangePassword = user.MustChangePassword;
+                            if (!mustChangePassword
+                                && settings?.PasswordPolicy?.ExpirationDays > 0
+                                && user.PasswordChangedAt.HasValue)
+                            {
+                                mustChangePassword = (DateTime.UtcNow - user.PasswordChangedAt.Value).TotalDays
+                                    > settings.PasswordPolicy.ExpirationDays;
+                            }
+
+                            context.HttpContext.Items[MustChangePasswordItemKey] = mustChangePassword;
                         },
                         OnChallenge = context =>
                         {
-                            // 统一在 Challenge 阶段处理 401 响应，避免 OnAuthenticationFailed 已写入响应后再次写入导致异常
                             context.HandleResponse();
                             context.Response.StatusCode = 401;
                             context.Response.ContentType = "application/json";
 
-                            // 根据 AuthenticateFailure 区分具体的认证失败原因
                             var message = "未授权访问，请先登录";
                             if (context.AuthenticateFailure is SecurityTokenExpiredException)
                             {
@@ -106,65 +125,43 @@ public static class JwtConfiguration
         }
         else
         {
-            // 当JWT禁用时，注册一个允许所有请求的认证方案
             services.AddAuthentication(options =>
             {
                 options.DefaultScheme = "AllowAll";
             })
             .AddScheme<AuthenticationSchemeOptions, AllowAllAuthenticationHandler>("AllowAll", null);
         }
+
+        services.AddAuthorization();
     }
 
-    /// <summary>
-    /// 配置认证和授权中间件
-    /// </summary>
-    /// <param name="app">WebApplication实例</param>
-    /// <param name="appSettings">应用程序配置实例</param>
     public static void ConfigureAuthMiddleware(this WebApplication app, AppSettings appSettings)
     {
         if (appSettings?.Jwt != null && appSettings.Jwt.Enabled)
         {
-            // 添加身份认证中间件
             app.UseAuthentication();
-            // 添加授权中间件
+            app.UseMiddleware<PasswordChangeRequiredMiddleware>();
             app.UseAuthorization();
         }
     }
 }
 
-/// <summary>
-/// 允许所有请求的认证处理程序，当JWT禁用时使用
-/// </summary>
 public class AllowAllAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
-    /// <summary>
-    /// 构造函数
-    /// </summary>
-    /// <param name="optionsMonitor">选项监视器</param>
-    /// <param name="logger">日志记录器</param>
-    /// <param name="encoder">URL编码器</param>
     public AllowAllAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor, ILoggerFactory logger, UrlEncoder encoder) : base(optionsMonitor, logger, encoder)
     { }
 
-    /// <summary>
-    /// 处理认证请求，允许所有请求通过
-    /// </summary>
-    /// <returns>认证结果</returns>
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        // 创建一个包含默认声明的身份
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.Name, "Anonymous"),
             new Claim(ClaimTypes.Role, "Guest")
         };
 
-        // 创建身份和认证票据
         var identity = new ClaimsIdentity(claims, Scheme.Name);
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, Scheme.Name);
-
-        // 返回成功的认证结果
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }
 }

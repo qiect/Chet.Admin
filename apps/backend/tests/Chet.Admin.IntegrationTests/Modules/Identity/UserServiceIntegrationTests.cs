@@ -1,4 +1,5 @@
 using Chet.Admin.Application.Abstractions;
+using Chet.Admin.Application.Configuration;
 using Chet.Admin.Application.Mappings;
 using Chet.Admin.Application.Modules.Authorization.Contracts;
 using Chet.Admin.Application.Modules.Identity.Contracts;
@@ -27,6 +28,7 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
         private readonly AppDbContext _dbContext;              // 数据库上下文
         private readonly IUserService _userService;            // 用户服务实例
         private readonly IUserRepository _userRepository;      // 用户存储库实例
+        private readonly TestCurrentUser _currentUser = new();
 
         /// <summary>
         /// 构造函数，初始化测试所需的服务和依赖项
@@ -60,6 +62,8 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
 
             // 注册缓存服务（使用NoOpCacheService进行测试，避免实际缓存影响）
             services.AddSingleton<ICacheService, NoOpCacheService>();
+            services.AddSingleton<ICurrentUser>(_currentUser);
+            services.AddSingleton(new AppSettings { PasswordPolicy = new PasswordPolicySettings() });
 
             _serviceProvider = services.BuildServiceProvider();
 
@@ -124,6 +128,7 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
 
             await _dbContext.Users.AddRangeAsync(users);
             await _dbContext.SaveChangesAsync();
+            await GrantAdminScopeAsync(users[0].Id);
 
             // Act - 执行被测方法
             var result = await _userService.GetAllUsersAsync();
@@ -248,6 +253,10 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
             // 将用户添加到数据库上下文中并保存
             await _dbContext.Users.AddAsync(user);
             await _dbContext.SaveChangesAsync();
+            var actor = new UserEntity { Name = "Admin Actor", Email = "actor@example.com", PasswordHash = BCrypt.Net.BCrypt.HashPassword("password") };
+            await _dbContext.Users.AddAsync(actor);
+            await _dbContext.SaveChangesAsync();
+            await GrantAdminScopeAsync(actor.Id);
 
             // Act - 执行操作：调用服务删除用户
             await _userService.DeleteUserAsync(user.Id);
@@ -276,6 +285,16 @@ namespace Chet.Admin.IntegrationTests.Modules.Identity
         /// 实现IDisposable接口，用于清理测试期间创建的资源
         /// 释放数据库上下文和服务容器
         /// </summary>
+        private async Task GrantAdminScopeAsync(int userId)
+        {
+            var adminRole = new RoleEntity { Code = $"it-admin-{userId}", Name = "IT Admin", DataScope = "All", IsEnabled = true };
+            _dbContext.Roles.Add(adminRole);
+            await _dbContext.SaveChangesAsync();
+            _dbContext.UserRoles.Add(new UserRoleEntity { UserId = userId, RoleId = adminRole.Id });
+            await _dbContext.SaveChangesAsync();
+            _currentUser.UserId = userId;
+        }
+
         public void Dispose()
         {
             _dbContext?.Dispose();

@@ -1,3 +1,4 @@
+using Chet.Admin.Application.Common;
 using Chet.Admin.Application.Configuration;
 using Chet.Admin.Application.Modules.Identity.Contracts;
 using Chet.Admin.Application.Modules.Authorization.Contracts;
@@ -108,7 +109,8 @@ public class JwtService : IJwtService
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()), // 主题，用户ID
             new Claim(JwtRegisteredClaimNames.Email, user.Email), // 邮箱
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()), // JWT ID，唯一标识符
-            new Claim(ClaimTypes.Name, user.Name), // 用户名，供审计中间件读取
+            new Claim(ClaimTypes.Name, user.Name),
+            new Claim("token_version", user.TokenVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)), // 用户名，供审计中间件读取
         };
 
         // 添加角色Claims
@@ -127,7 +129,7 @@ public class JwtService : IJwtService
 
         // 使用框架中设计好的AppSettings配置
         var jwtSettings = _appSettings.Jwt ?? new JwtSettings();
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey ?? "DefaultJwtSecretKeyForJWTAuthentication1234567890"));
+        var key = CreateSigningKey(jwtSettings);
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         // 创建 JWT 令牌
@@ -199,7 +201,7 @@ public class JwtService : IJwtService
             ValidateAudience = false,
             ValidateIssuer = false,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey ?? "DefaultJwtSecretKeyForJWTAuthentication1234567890")),
+            IssuerSigningKey = CreateSigningKey(jwtSettings),
             ValidateLifetime = false // 不验证令牌过期时间
         };
 
@@ -263,6 +265,17 @@ public class JwtService : IJwtService
     ///   <item><description>Refresh Token已过期</description></item>
     /// </list>
     /// </exception>
+    private static SymmetricSecurityKey CreateSigningKey(JwtSettings jwtSettings)
+    {
+        var secret = jwtSettings.SecretKey;
+        if (string.IsNullOrWhiteSpace(secret) || secret.Length < 32)
+        {
+            throw new InvalidOperationException("AppSettings:Jwt:SecretKey must be configured with at least 32 characters.");
+        }
+
+        return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
+    }
+
     public async Task<JwtTokenDto> RefreshTokenAsync(string accessToken, string refreshToken)
     {
         _logger.LogInformation("Refreshing token");
@@ -304,7 +317,7 @@ public class JwtService : IJwtService
             throw new UnauthorizedAccessException("User not found");
         }
 
-        if (user.RefreshToken != refreshToken)
+        if (string.IsNullOrEmpty(user.RefreshToken) || !string.Equals(user.RefreshToken, TokenHashing.Hash(refreshToken), StringComparison.Ordinal))
         {
             _logger.LogWarning("Refresh token failed: refresh token mismatch (userId: {UserId})", userId);
             throw new UnauthorizedAccessException("Invalid refresh token");
@@ -321,7 +334,7 @@ public class JwtService : IJwtService
         var newRefreshToken = GenerateRefreshToken();
 
         // 更新用户的刷新令牌和过期时间
-        user.RefreshToken = newRefreshToken;
+        user.RefreshToken = TokenHashing.Hash(newRefreshToken);
         var jwtSettings = _appSettings.Jwt ?? new JwtSettings();
         user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(jwtSettings.RefreshTokenExpirationDays > 0 ? jwtSettings.RefreshTokenExpirationDays : 7);
         

@@ -1,4 +1,5 @@
 using Chet.Admin.Api.Responses;
+using Chet.Admin.Api.Authorization;
 using System.Security.Claims;
 using Chet.Admin.Application.Modules.Files.Contracts;
 using Chet.Admin.Application.Modules.Files.Dtos;
@@ -41,6 +42,7 @@ public class FilesController : ControllerBase
     /// <returns>分页文件列表</returns>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [RequirePermission("system:file:list")]
     public async Task<IActionResult> GetList([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null)
     {
         var (items, total) = await _fileService.GetListAsync(pageNumber, pageSize, keyword);
@@ -55,6 +57,7 @@ public class FilesController : ControllerBase
     [HttpPost("upload")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [RequestSizeLimit(10 * 1024 * 1024)] // 10MB
+    [RequirePermission("system:file:upload")]
     public async Task<IActionResult> Upload(IFormFile file)
     {
         if (file == null || file.Length == 0)
@@ -74,6 +77,7 @@ public class FilesController : ControllerBase
     /// <param name="id">文件ID</param>
     /// <returns>文件详情</returns>
     [HttpGet("{id}")]
+    [RequirePermission("system:file:list")]
     public async Task<IActionResult> GetById(int id)
     {
         var file = await _fileService.GetByIdAsync(id);
@@ -87,6 +91,7 @@ public class FilesController : ControllerBase
     /// <param name="id">文件ID</param>
     /// <returns>文件流</returns>
     [HttpGet("{id}/download")]
+    [RequirePermission("system:file:list")]
     public async Task<IActionResult> Download(int id)
     {
         var result = await _fileService.DownloadAsync(id);
@@ -102,6 +107,7 @@ public class FilesController : ControllerBase
     /// <param name="id">文件ID</param>
     /// <returns>删除结果</returns>
     [HttpDelete("{id}")]
+    [RequirePermission("system:file:delete")]
     public async Task<IActionResult> Delete(int id)
     {
         await _fileService.DeleteAsync(id);
