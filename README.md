@@ -1,101 +1,271 @@
 # Chet.Admin
 
-Chet.Admin 是一个前后端分离的企业级后台管理基础项目。仓库按运行边界组织代码，后端使用 .NET 10 Web API，前端使用 Vue 3、Vite、TypeScript 和 Ant Design Vue。
+<p align="center">
+  <strong>基于 .NET 10 + Vue 3 的企业级 RBAC 权限管理系统</strong>
+</p>
 
-## 目录结构
+<p align="center">
+  <img alt=".NET" src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet">
+  <img alt="Vue" src="https://img.shields.io/badge/Vue-3.5-42b883?logo=vue.js">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-7.x-646CFF?logo=vite">
+  <img alt="Ant Design Vue" src="https://img.shields.io/badge/Ant_Design_Vue-4.x-0170FE?logo=antdesign">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-green.svg">
+</p>
 
-```text
-Chet.Admin/
-├── apps/backend/
-│   ├── Chet.Admin.Backend.slnx
-│   ├── src/
-│   │   ├── Chet.Admin.Api/             # HTTP 表示层和应用入口
-│   │   ├── Chet.Admin.Application/     # 用例模型、契约和校验器
-│   │   ├── Chet.Admin.Application.Runtime/ # 应用服务运行时和 EF 适配
-│   │   ├── Chet.Admin.Domain/          # 领域实体和领域规则
-│   │   ├── Chet.Admin.Infrastructure/  # EF Core、SQLite、缓存和外部服务
-│   │   └── Chet.Admin.Worker/          # 后台任务和消息消费者
-│   ├── tests/
-│   │   ├── Chet.Admin.ArchitectureTests/
-│   │   ├── Chet.Admin.UnitTests/
-│   │   └── Chet.Admin.IntegrationTests/
-│   ├── Dockerfile
-│   └── docker-compose.yml
-├── frontend/
-│   ├── apps/web-antd/              # 管理端应用
-│   ├── packages/                   # 可复用前端包
-│   └── package.json
-├── packages/                       # 跨应用契约和共享包
-├── deploy/                         # 容器、网关和生产部署边界
-├── docs/                           # 架构、开发、部署和 API 文档
-└── tools/                          # 重命名和布局维护工具
-```
+<p align="center">
+  <a href="#快速开始">快速开始</a> ·
+  <a href="./docs/README.md">完整文档</a> ·
+  <a href="#功能预览">功能预览</a> ·
+  <a href="#项目结构">项目结构</a>
+</p>
 
-## 分层依赖
+---
 
-```mermaid
-flowchart LR
-    Api[Chet.Admin.Api] --> Application[Chet.Admin.Application]
-    Api --> Runtime[Chet.Admin.Application.Runtime]
-    Api --> Infrastructure[Chet.Admin.Infrastructure]
-    Infrastructure --> Application
-    Application --> Domain[Chet.Admin.Domain]
-    Tests[Tests] --> Api
-    Tests --> Infrastructure
-```
+## 项目简介
 
-`Domain` 不依赖其他业务层。`Application` 只定义业务用例模型、校验器和端口。`Application.Runtime` 实现当前应用服务和事务编排。`Infrastructure` 实现持久化、缓存和外部服务。`Api` 负责 HTTP、认证、中间件和组合根。控制器不直接操作数据库。
+**Chet.Admin** 是一套采用前后端分离架构的企业级 RBAC（基于角色的访问控制）权限管理系统，开箱即用，提供完整的用户、角色、菜单、部门、权限等核心能力，以及按钮级权限控制、行级数据权限、操作审计、通知公告等增强功能。
 
-## 快速启动
+- **后端**：基于 .NET 10 的 Clean Architecture 解决方案，遵循 DDD 领域驱动设计
+- **前端**：基于 [Vben Admin v5.7](https://vben.pro) 框架的 Vue 3 管理后台（Ant Design Vue 技术栈）
 
-首次启动会通过 EF Core migration 创建 `apps/backend/src/Chet.Admin.Api/Chet.Admin.db`，随后写入演示数据。数据库文件属于运行产物，已加入忽略规则。
+## 功能预览
 
-```powershell
-# 后端
-cd apps\backend
+> 📌 以下为系统界面截图：
+
+### 登录页
+
+![登录页](./docs/screenshots/login.png)
+
+### 仪表盘
+
+![仪表盘](./docs/screenshots/dashboard.png)
+
+### 用户管理
+
+![用户管理](./docs/screenshots/user.png)
+
+### 角色管理
+
+![角色管理](./docs/screenshots/role.png)
+
+### 菜单管理
+
+![菜单管理](./docs/screenshots/menu.png)
+
+### 部门管理
+
+![部门管理](./docs/screenshots/department.png)
+
+
+### 字典管理
+
+![字典管理](./docs/screenshots/dictionary.png)
+
+### 操作日志
+
+![操作日志](./docs/screenshots/audit-log.png)
+
+### 通知公告
+
+![通知公告](./docs/screenshots/notification.png)
+
+
+## 核心特性
+
+- 🚀 **现代化技术栈**：.NET 10 + Vue 3 + TypeScript + Vite
+- 🏗️ **企业级架构**：后端 Clean Architecture + DDD，前端 Monorepo（pnpm + Turbo）
+- 🔐 **完善权限体系**：菜单级路由权限 + 按钮级操作权限 + 行级数据权限（5 种范围）
+- 🔒 **安全可靠**：JWT 双令牌认证、BCrypt 密码哈希、限流防护、验证码、登录锁定、密码过期策略
+- 📊 **可观测性**：Serilog 结构化日志、操作审计日志、在线用户追踪
+- 🌐 **开箱即用**：内置种子数据，启动即可登录使用
+- 🐳 **容器化部署**：原生支持 Docker / Docker Compose
+- 🎨 **现代化 UI**：基于 Ant Design Vue，支持浅色 / 深色主题
+
+## 技术栈
+
+### 后端
+
+| 类别 | 技术 |
+| ---- | ---- |
+| 框架 | .NET 10 + C# 12 |
+| ORM | Entity Framework Core（SQLite / PostgreSQL） |
+| 缓存 | Redis + MemoryCache（支持 NoOp 降级） |
+| 认证 | JWT（双令牌机制） |
+| 密码 | BCrypt 哈希 |
+| 对象映射 | 自定义 `IMapper` / `ReflectionMapper` |
+| 日志 | Serilog（结构化日志） |
+| API 文档 | Swagger / OpenAPI |
+| 参数校验 | FluentValidation |
+
+### 前端
+
+| 类别 | 技术 |
+| ---- | ---- |
+| 框架 | Vue 3（Composition API） |
+| 构建工具 | Vite |
+| UI 组件库 | Ant Design Vue |
+| 语言 | TypeScript |
+| 状态管理 | Pinia |
+| 路由 | Vue Router（动态路由权限） |
+| CSS 方案 | Tailwind CSS v4 |
+| 包管理 | pnpm（Monorepo） |
+| 表格组件 | VxeTable |
+| 图表 | ECharts（vue-echarts） |
+
+## 功能模块
+
+| 模块 | 说明 |
+| ---- | ---- |
+| 认证登录 | 注册、登录、刷新令牌、验证码、登录锁定、密码过期策略 |
+| 用户管理 | CRUD、密码强度、分配角色、数据权限过滤 |
+| 角色管理 | CRUD、权限分配、菜单分配、5 种数据权限范围 |
+| 菜单管理 | 树形 CRUD、动态路由生成、目录/菜单/按钮 |
+| 部门管理 | 树形 CRUD、组织架构 |
+| 权限管理 | CRUD、按钮级权限码 |
+| 字典管理 | CRUD、`useDict` 联动业务表单 |
+| 仪表盘 | 统计卡片、SVG 趋势图、最近操作 |
+| 操作日志 | 中间件自动记录、分页查询、清理 |
+| 通知公告 | 全局公告、个人通知、未读计数 |
+| 文件上传 | 本地存储、上传/下载/删除 |
+| 在线用户 | 登录追踪、强制下线 |
+| 个人中心 | 资料修改、密码修改、头像上传 |
+
+## 快速开始
+
+### 环境要求
+
+| 环境 | 版本 |
+| ---- | ---- |
+| .NET SDK | 10.0+ |
+| Node.js | 22.18+ 或 24+ |
+| pnpm | 11.0+ |
+
+### 启动后端
+
+```bash
+cd apps/backend
+dotnet restore
 dotnet run --project .\src\Chet.Admin.Api\Chet.Admin.Api.csproj
+```
 
-# 新终端启动前端
+后端运行在 **http://localhost:5000**，Swagger UI：**http://localhost:5000/swagger**
+
+### 启动前端
+
+```bash
 cd frontend
 pnpm install
 pnpm dev:antd
 ```
 
-默认地址如下：
+前端运行在 **http://localhost:5666**，自动代理 `/api` 请求到后端。
 
-- 前端：http://localhost:5666
-- API：http://localhost:5000
-- Swagger：http://localhost:5000/swagger
-- 健康检查：http://localhost:5000/api/v1/health
-- 就绪检查：http://localhost:5000/api/v1/health/ready
+### 默认账号
 
-默认演示账号：`admin@example.com / Admin@123`。生产环境必须通过环境变量替换 JWT 密钥和初始账号策略。
+| 项目 | 值 |
+| ---- | ---- |
+| 邮箱 | `admin@example.com` |
+| 密码 | `Admin@123` |
 
-## 验证
+> 首次登录如遇异常，按 `Ctrl+Shift+Delete` 清除浏览器 localStorage 后重试。
 
-```powershell
-.\tools\verify-stack.ps1 -SkipBuild
+## 项目结构
 
-dotnet build .\apps\backend\Chet.Admin.Backend.slnx -p:NuGetAudit=false -m:1
-dotnet test .\apps\backend\tests\Chet.Admin.ArchitectureTests\Chet.Admin.ArchitectureTests.csproj -p:NuGetAudit=false
-dotnet test .\apps\backend\tests\Chet.Admin.UnitTests\Chet.Admin.UnitTests.csproj -p:NuGetAudit=false
-dotnet test .\apps\backend\tests\Chet.Admin.IntegrationTests\Chet.Admin.IntegrationTests.csproj -p:NuGetAudit=false
-
-cd frontend
-pnpm run build:antd
+```
+Chet.Admin/
+├── apps/backend/                    # 后端 .NET 10 解决方案（Clean Architecture）
+│   ├── Chet.Admin.Backend.slnx        # 后端唯一解决方案入口
+│   ├── src/
+│   │   ├── Chet.Admin.Api/            # 表示层：控制器、中间件、启动配置
+│   │   ├── Chet.Admin.Application/    # 应用契约、DTO、校验器和映射抽象
+│   │   ├── Chet.Admin.Application.Runtime/ # 应用服务实现和事务编排
+│   │   ├── Chet.Admin.Domain/         # 领域实体和领域规则
+│   │   ├── Chet.Admin.Infrastructure/ # EF Core、缓存和外部服务
+│   │   └── Chet.Admin.Worker/         # 后台任务和消息消费者
+│   ├── tests/                         # 架构、单元和集成测试
+│   └── docker-compose.yml
+├── frontend/                    # 前端 Vben Admin 5.7 Monorepo
+│   └── apps/
+│       └── web-antd/                 # 主应用（Ant Design Vue）
+│           └── src/
+│               ├── api/              # API 请求层
+│               ├── views/            # 页面（dashboard/system/_core）
+│               ├── store/            # Pinia 状态管理
+│               ├── router/           # 动态路由 + 权限守卫
+│               └── composables/      # 组合式函数（useDict 等）
+└── docs/                              # 项目文档
 ```
 
-如果本机 Corepack 无法下载 pnpm，可直接使用已安装的本地工具链执行 `node_modules/.bin/turbo.CMD build --filter=@vben/web-antd`。
+## 文档
 
-## 文档入口
+完整文档位于 [`docs/`](./docs/README.md) 目录：
 
-- [系统架构](docs/02-系统架构.md)
-- [快速开始](docs/03-快速开始.md)
-- [后端开发指南](docs/04-后端开发指南.md)
-- [前端开发指南](docs/05-前端开发指南.md)
-- [API 接口文档](docs/06-API接口文档.md)
-- [数据库设计](docs/07-数据库设计.md)
-- [部署指南](docs/08-部署指南.md)
-- [重命名和布局维护](docs/10-项目重命名指南.md)
-- [企业级模板架构](docs/11-企业级模板架构.md)
-- [微服务兼容设计](docs/12-微服务兼容设计.md)
+| 文档 | 说明 |
+| ---- | ---- |
+| [01-项目概述](./docs/01-项目概述.md) | 项目简介、技术栈、功能模块 |
+| [02-系统架构](./docs/02-系统架构.md) | 前后端架构、目录结构、依赖关系 |
+| [03-快速开始](./docs/03-快速开始.md) | 环境搭建、启动步骤、联调说明 |
+| [04-后端开发指南](./docs/04-后端开发指南.md) | 分层详解、DI 约定、新增模块流程 |
+| [05-前端开发指南](./docs/05-前端开发指南.md) | 目录规范、页面结构、权限控制 |
+| [06-API 接口文档](./docs/06-API接口文档.md) | 统一响应格式、认证机制、接口清单 |
+| [07-数据库设计](./docs/07-数据库设计.md) | RBAC 模型、ER 图、数据表结构 |
+| [08-部署指南](./docs/08-部署指南.md) | Docker 部署、Nginx 配置、生产清单 |
+| [09-功能模块说明](./docs/09-功能模块说明.md) | 各模块功能、接口、实现细节 |
+| [10-项目重命名指南](./docs/10-项目重命名指南.md) | GitHub Template + chet-rename 脚本，一键构建新项目 |
+
+更多后端设计文档见 [`docs/`](./docs/)。
+
+## 部署
+
+### Docker Compose（推荐）
+
+```bash
+cd apps/backend
+docker-compose up -d --build
+
+# 同时启动 Redis
+docker-compose --profile with-redis up -d --build
+```
+
+### 前端构建
+
+```bash
+cd frontend
+pnpm install
+pnpm build:antd
+```
+
+构建产物位于 `apps/web-antd/dist`，部署到 Nginx 静态目录并配置 API 反向代理。
+
+详见 [部署指南](./docs/08-部署指南.md)。
+
+## 开发指南
+
+### 后端新增业务模块
+
+按层依次添加：领域实体 → 接口契约 → 仓储实现 → 服务实现 → 控制器 → DI 注册 → 数据库迁移。
+
+详见 [后端开发指南](./docs/04-后端开发指南.md#8-新增业务模块流程)。
+
+### 前端新增页面
+
+```
+1. 新增 API 文件：src/api/system/{module}.ts
+2. 新增页面：src/views/system/{module}/index.vue
+3. 新增路由模块：src/router/routes/modules/{module}.ts（或后端菜单动态返回）
+4. 后端配置权限码，前端按钮绑定权限码
+```
+
+详见 [前端开发指南](./docs/05-前端开发指南.md#12-新增业务模块完整流程)。
+
+
+## 开源致谢
+
+- 后端架构参考：[Chet.WebApi.Template](https://github.com/qiect/Chet.WebApi.Template)
+- 前端框架：[Vue Vben Admin](https://github.com/vbenjs/vue-vben-admin)（MIT 协议）
+- UI 组件库：[Ant Design Vue](https://antdv.com/)
+
+## License
+
+本项目采用 [MIT](./LICENSE) 协议。
