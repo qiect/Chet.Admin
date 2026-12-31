@@ -15,16 +15,16 @@ const execAsync = promisify(exec);
  */
 export async function findSlnx(rootDir) {
   const candidates = [
-    path.join(rootDir, 'Chet.Admin.Api', 'Chet.Admin.slnx'),
+    path.join(rootDir, 'apps', 'backend', 'Chet.Admin.Backend.slnx'),
   ];
 
   // 如果已重命名，通配查找
   try {
-    const apiDir = path.join(rootDir, 'Chet.Admin.Api');
-    const entries = await fs.readdir(apiDir, { withFileTypes: true });
+    const backendDir = path.join(rootDir, 'apps', 'backend');
+    const entries = await fs.readdir(backendDir, { withFileTypes: true });
     for (const e of entries) {
       if (e.isFile() && e.name.endsWith('.slnx')) {
-        return path.join(apiDir, e.name);
+        return path.join(backendDir, e.name);
       }
     }
   } catch {

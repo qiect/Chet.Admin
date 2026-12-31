@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: for project in $(find src tests -name '*.csproj'); do dotnet restore "$project" --ignore-failed-sources -p:RestoreDisableParallel=true -m:1; done
+      - run: dotnet build Chet.Admin.Backend.slnx --no-restore -m:1
+      - run: dotnet test tests/Chet.Admin.ArchitectureTests/Chet.Admin.ArchitectureTests.csproj --no-restore --no-build -m:1
+      - run: dotnet test tests/Chet.Admin.UnitTests/Chet.Admin.UnitTests.csproj --no-restore --no-build -m:1
+      - run: dotnet test tests/Chet.Admin.IntegrationTests/Chet.Admin.IntegrationTests.csproj --no-restore --no-build -m:1
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:antd

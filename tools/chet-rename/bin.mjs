@@ -176,7 +176,7 @@ async function main() {
   console.log('  下一步：');
   console.log(`    cd ${path.basename(rootDir)}`);
   console.log(`    dotnet build  # 后端编译`);
-  console.log(`    cd Chet.Admin.Web && pnpm install && pnpm dev:antd  # 前端启动`);
+  console.log(`    cd frontend && pnpm install && pnpm dev:antd  # 前端启动`);
   console.log('');
 }
 

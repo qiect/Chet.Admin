@@ -1,0 +1,16 @@
+# Build artifacts
+**/bin/
+**/obj/
+**/.turbo/
+**/dist/
+
+# Local dependencies and caches
+node_modules/
+.pnpm-store/
+
+# IDE files
+.vscode/
+.idea/
+
+# Git metadata
+.git/

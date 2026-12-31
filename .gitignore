@@ -17,5 +17,15 @@ _rename_python.py
 !.gitignore
 
 # Vben Admin monorepo 核心包必须提交（覆盖全局 gitignore 的 packages/ 规则）
-!Chet.Admin.Web/packages/
-!Chet.Admin.Web/packages/**
+!frontend/packages/
+!frontend/packages/**
+
+# Local runtime data
+apps/backend/**/*.db
+apps/backend/**/*.db-shm
+apps/backend/**/*.db-wal
+apps/backend/**/keys/
+
+# Runtime logs and local process markers
+*.log
+tools/runtime-pids.json

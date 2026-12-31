@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "Chet.Admin.Application.Runtime": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:53019;http://localhost:53020"
+    }
+  }
+}
