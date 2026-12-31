@@ -13,7 +13,8 @@
   "success": true,
   "message": "操作描述",
   "data": { },
-  "statusCode": 200
+  "statusCode": 200,
+  "timestamp": "2026-12-31T07:00:00+00:00"
 }
 ```
 
@@ -23,6 +24,7 @@
 | `message` | string | 提示消息 |
 | `data` | object/array/null | 业务数据 |
 | `statusCode` | number | HTTP 状态码 |
+| `timestamp` | string | 响应时间（UTC） |
 
 分页接口的 `data` 结构：
 
@@ -123,6 +125,8 @@ Content-Type: application/json
 | POST | `/users` | 创建用户 |
 | PUT | `/users/{id}` | 更新用户 |
 | DELETE | `/users/{id}` | 删除用户 |
+| POST | `/users/{id}/roles` | 分配用户角色（请求体 `[roleId, ...]`） |
+| POST | `/users/{id}/unlock` | 解锁被登录锁定或禁用强制改密的用户 |
 
 **分页查询参数：** `pageNumber`、`pageSize`、`keyword`
 
@@ -137,7 +141,7 @@ Content-Type: application/json
 | PUT | `/roles/{id}` | 更新角色 |
 | DELETE | `/roles/{id}` | 删除角色 |
 | GET | `/roles/{id}/menus` | 获取角色菜单 |
-| PUT | `/roles/{id}/menus` | 分配角色菜单 |
+| POST | `/roles/{id}/menus` | 分配角色菜单（请求体 `[menuId, ...]`） |
 | PUT | `/roles/{id}/data-scope` | 设置数据权限范围 |
 
 **数据权限范围（DataScope）枚举：**
@@ -154,19 +158,24 @@ Content-Type: application/json
 
 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- |
-| GET | `/menus` | 获取菜单树 |
+| GET | `/menus` | 获取全部菜单 |
+| GET | `/menus/tree` | 获取菜单树 |
+| GET | `/menus/my-tree` | 获取当前用户菜单树 |
+| GET | `/menus/paged` | 分页查询菜单 |
 | GET | `/menus/{id}` | 获取菜单详情 |
 | POST | `/menus` | 创建菜单 |
 | PUT | `/menus/{id}` | 更新菜单 |
 | DELETE | `/menus/{id}` | 删除菜单 |
 
-菜单类型：目录(1) / 菜单(2) / 按钮(3)
+菜单类型：`Directory`（目录）/ `Menu`（菜单）/ `Button`（按钮）
 
 ### 4.5 部门模块（Departments）
 
 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- |
-| GET | `/departments` | 获取部门树 |
+| GET | `/departments` | 获取全部部门 |
+| GET | `/departments/tree` | 获取部门树 |
+| GET | `/departments/paged` | 分页查询部门 |
 | GET | `/departments/{id}` | 获取部门详情 |
 | POST | `/departments` | 创建部门 |
 | PUT | `/departments/{id}` | 更新部门 |
@@ -177,13 +186,15 @@ Content-Type: application/json
 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- |
 | GET | `/dictionaries` | 获取字典列表 |
-| GET | `/dictionaries/code/{code}` | 根据编码获取字典项（前端 `useDict` 调用） |
+| GET | `/dictionaries/paged` | 分页查询字典（支持 `keyword`、`dictType`） |
+| GET | `/dictionaries/type/{dictType}` | 按类型获取字典项 |
+| GET | `/dictionaries/code/{code}` | 根据编码获取启用字典项（前端 `useDict` 调用） |
 | GET | `/dictionaries/{id}` | 获取字典详情 |
 | POST | `/dictionaries` | 创建字典 |
 | PUT | `/dictionaries/{id}` | 更新字典 |
 | DELETE | `/dictionaries/{id}` | 删除字典 |
 
-预置字典：`user_status`（用户状态）、`menu_type`（菜单类型）、`gender`（性别）、`yes_no`（是否）
+预置字典：`menu_type`（菜单类型）、`status`（状态）、`user_status`（用户状态）、`gender`（性别）、`yes_no`（是否）
 
 ### 4.7 仪表盘模块（Dashboard）
 
@@ -197,8 +208,8 @@ Content-Type: application/json
 
 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- |
-| GET | `/audit-logs/paged` | 分页查询日志（支持时间、用户、模块筛选） |
-| DELETE | `/audit-logs/clear` | 清理指定日期之前的日志 |
+| GET | `/auditlogs/paged` | 分页查询日志（支持时间、用户、模块筛选） |
+| DELETE | `/auditlogs/clear?before=` | 清理指定时间之前的日志 |
 
 **查询参数：** `pageNumber`、`pageSize`、`keyword`、`userId`、`module`、`action`、`startTime`、`endTime`
 
@@ -221,6 +232,7 @@ Content-Type: application/json
 
 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- |
+| GET | `/files` | 分页获取文件列表（返回 `{ items, total }`） |
 | POST | `/files/upload` | 上传文件（multipart/form-data） |
 | GET | `/files/{id}` | 获取文件信息 |
 | GET | `/files/{id}/download` | 下载文件 |
@@ -232,14 +244,15 @@ Content-Type: application/json
 
 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- |
-| GET | `/online-users` | 获取在线用户列表 |
-| DELETE | `/online-users/{userId}` | 强制下线 |
+| GET | `/onlineusers` | 获取在线用户列表 |
+| DELETE | `/onlineusers/{userId}` | 强制下线 |
 
 ### 4.12 健康检查模块（Health）
 
 | 方法 | 路径 | 说明 | 认证 |
 | ---- | ---- | ---- | ---- |
-| GET | `/health` | 健康检查（Docker 健康探测） | 否 |
+| GET | `/health` | 存活检查（Docker 健康探测） | 否 |
+| GET | `/health/ready` | 就绪检查（数据库/Redis） | 否 |
 
 ## 5. 错误码
 
@@ -251,7 +264,7 @@ Content-Type: application/json
 | 401 | 未认证 | Token 无效 / 过期 / 未登录 |
 | 403 | 无权限 | 已登录但无操作权限 |
 | 404 | 资源不存在 | 资源 ID 无效 |
-| 429 | 请求过多 | 触发限流（登录 / 注册） |
+| 429 | 请求过多 | 触发限流（登录 / 验证码） |
 | 500 | 服务器错误 | 未捕获异常 |
 
 > 业务错误（如登录失败）也会返回 HTTP 200 + `success: false`，前端通过 `success` 字段判断业务是否成功，通过 `message` 提示错误。

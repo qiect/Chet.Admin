@@ -34,7 +34,7 @@ namespace Chet.Admin.Application.Modules.Identity.Contracts
     /// <para>设计原则：</para>
     /// <list type="bullet">
     ///   <item><description>无状态：服务端不存储Session，便于水平扩展</description></item>
-    ///   <item><description>跨域支持：适合前后端分离架构和微服务架构</description></item>
+    ///   <item><description>跨域支持：适合前后端分离架构</description></item>
     ///   <item><description>安全性：使用HMAC-SHA256签名算法防止篡改</description></item>
     ///   <item><description>双令牌机制：Access Token短期有效+Refresh Token长期有效，平衡安全性和用户体验</description></item>
     /// </list>

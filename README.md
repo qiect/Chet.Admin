@@ -154,7 +154,8 @@ dotnet run --project .\src\Chet.Admin.Api\Chet.Admin.Api.csproj
 ### 启动前端
 
 ```bash
-cd apps/admin-webpnpm install
+cd apps/admin-web
+pnpm install
 pnpm dev:antd
 ```
 
@@ -212,11 +213,13 @@ Chet.Admin/
 | [07-数据库设计](./docs/07-数据库设计.md) | RBAC 模型、ER 图、数据表结构 |
 | [08-功能模块说明](./docs/08-功能模块说明.md) | 各模块功能、接口、实现细节 |
 | [09-部署指南](./docs/09-部署指南.md) | Docker 部署、Nginx 配置、生产清单 |
-| [10-企业级模板架构](./docs/10-企业级模板架构.md) | 模块化单体、分层边界、测试和生产能力 |
-| [11-微服务兼容设计](./docs/11-微服务兼容设计.md) | 服务拆分边界和演进路径 |
 | [12-项目重命名指南](./docs/12-项目重命名指南.md) | GitHub Template + chet-rename 脚本，一键构建新项目 |
 
 更多后端设计文档见 [`docs/`](./docs/)。
+
+> 官方文档站点：<https://qiect.github.io/docs.chet.admin/>
+>
+> 微服务版本（独立仓库，YARP 网关 + 独立服务 + RabbitMQ）：<https://github.com/qiect/Chet.Admin.Microservices>
 
 ## 部署
 
@@ -233,11 +236,12 @@ docker-compose --profile with-redis up -d --build
 ### 前端构建
 
 ```bash
-cd apps/admin-webpnpm install
+cd apps/admin-web
+pnpm install
 pnpm build:antd
 ```
 
-构建产物位于 `apps/web-antd/dist`，部署到 Nginx 静态目录并配置 API 反向代理。
+构建产物位于 `apps/admin-web/apps/web-antd/dist`，部署到 Nginx 静态目录并配置 API 反向代理。
 
 详见 [部署指南](./docs/09-部署指南.md)。
 
