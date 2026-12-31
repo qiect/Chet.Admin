@@ -11,6 +11,8 @@ using Chet.Admin.Infrastructure;
 using Chet.Admin.Api.Converters;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Serilog;
 
 /*
@@ -147,7 +149,21 @@ app.MapGet("/", () => Results.Redirect("/swagger"));
 // 第六阶段：启动应用
 // ============================================
 
-Log.Information("Application started successfully. Listening on {Urls}", app.Urls);
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var server = app.Services.GetRequiredService<IServer>();
+    var addresses = server.Features
+        .Get<IServerAddressesFeature>()?
+        .Addresses
+        .OrderBy(address => address, StringComparer.OrdinalIgnoreCase)
+        .ToArray()
+        ?? [];
+
+    Log.Information(
+        "Application started successfully. Listening on {Urls}",
+        addresses.Length > 0 ? addresses : ["<address unavailable>"]);
+});
+
 app.Run();
 
 public partial class Program
