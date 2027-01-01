@@ -24,7 +24,7 @@ public class CaptchaService
     /// <summary>
     /// 验证码字符集，剔除了 0、O、1、I、l 等易混淆字符
     /// </summary>
-    private const string Chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    private const string Chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     /// <summary>
     /// 初始化验证码服务

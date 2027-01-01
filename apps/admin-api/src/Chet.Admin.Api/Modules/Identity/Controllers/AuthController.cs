@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using Chet.Admin.Api.Responses;
 using Chet.Admin.Application.Abstractions;
 using Chet.Admin.Application.Common;
@@ -118,7 +116,7 @@ public class AuthController : ControllerBase
     public IActionResult GetCaptcha()
     {
         var (id, code) = _captchaService.Generate();
-        var svg = GenerateCaptchaSvg(code);
+        var svg = CaptchaSvg.Render(code);
         return Ok(ApiResponse.Ok(new CaptchaDto { Id = id, Svg = svg }, "Captcha generated successfully"));
     }
 
@@ -418,42 +416,4 @@ public class AuthController : ControllerBase
         return userId;
     }
 
-    /// <summary>
-    /// 根据验证码文本生成SVG格式的验证码图像
-    /// </summary>
-    /// <remarks>
-    /// 图像固定为 120x40，包含干扰线段及带随机偏移、旋转与深色填充的字符，降低自动识别难度。
-    /// </remarks>
-    /// <param name="code">验证码文本</param>
-    /// <returns>SVG 字符串</returns>
-    private static string GenerateCaptchaSvg(string code)
-    {
-        const int width = 120;
-        const int height = 40;
-
-        var sb = new StringBuilder();
-        sb.Append($"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}'>");
-        sb.Append($"<rect width='{width}' height='{height}' fill='#f0f0f0' rx='4'/>");
-
-        for (var i = 0; i < 3; i++)
-        {
-            var x1 = RandomNumberGenerator.GetInt32(width);
-            var y1 = RandomNumberGenerator.GetInt32(height);
-            var x2 = RandomNumberGenerator.GetInt32(width);
-            var y2 = RandomNumberGenerator.GetInt32(height);
-            sb.Append($"<line x1='{x1}' y1='{y1}' x2='{x2}' y2='{y2}' stroke='#ccc' stroke-width='1'/>");
-        }
-
-        for (var i = 0; i < code.Length; i++)
-        {
-            var x = 15 + i * 25;
-            var y = 25 + RandomNumberGenerator.GetInt32(-5, 6);
-            var rotate = RandomNumberGenerator.GetInt32(-15, 16);
-            var color = $"#{RandomNumberGenerator.GetInt32(0, 128):X2}{RandomNumberGenerator.GetInt32(0, 128):X2}{RandomNumberGenerator.GetInt32(0, 128):X2}";
-            sb.Append($"<text x='{x}' y='{y}' font-size='22' font-weight='bold' fill='{color}' transform='rotate({rotate},{x},{y})' font-family='monospace'>{code[i]}</text>");
-        }
-
-        sb.Append("</svg>");
-        return sb.ToString();
-    }
 }
