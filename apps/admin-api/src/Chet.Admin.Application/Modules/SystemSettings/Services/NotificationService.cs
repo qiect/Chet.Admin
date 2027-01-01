@@ -159,24 +159,18 @@ public class NotificationService : INotificationService
 
         var dtos = _mapper.Map<List<NotificationDto>>(items);
 
-        // Set IsRead for each notification
+        // 一次性批量查询当前页通知的已读状态，避免逐条查询（N+1）
+        var notificationIds = dtos.Select(d => d.Id).ToList();
+        var readStates = await _dbContext.NotificationRecipients
+            .AsNoTracking()
+            .Where(r => r.UserId == userId && notificationIds.Contains(r.NotificationId))
+            .Select(r => new { r.NotificationId, r.IsRead })
+            .ToDictionaryAsync(r => r.NotificationId, r => r.IsRead);
+
         foreach (var dto in dtos)
         {
-            if (dto.IsGlobal)
-            {
-                // For global notifications, check if there's a recipient record marked as read
-                var recipient = await _dbContext.NotificationRecipients
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(r => r.NotificationId == dto.Id && r.UserId == userId);
-                dto.IsRead = recipient?.IsRead ?? false;
-            }
-            else
-            {
-                var recipient = await _dbContext.NotificationRecipients
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(r => r.NotificationId == dto.Id && r.UserId == userId);
-                dto.IsRead = recipient?.IsRead ?? true;
-            }
+            // 有接收记录时取记录中的已读状态；无记录时全局通知视为未读，非全局通知视为已读
+            dto.IsRead = readStates.TryGetValue(dto.Id, out var isRead) ? isRead : !dto.IsGlobal;
         }
 
         return new PagedResult<NotificationDto>(dtos, request.PageNumber, request.PageSize, totalCount);

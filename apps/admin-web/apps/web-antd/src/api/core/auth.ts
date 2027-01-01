@@ -66,13 +66,6 @@ export async function logoutApi() {
 }
 
 /**
- * 获取用户权限码
- */
-export async function getAccessCodesApi() {
-  return requestClient.get<string[]>('/auth/codes');
-}
-
-/**
  * 获取个人中心信息
  */
 export async function getProfileApi() {

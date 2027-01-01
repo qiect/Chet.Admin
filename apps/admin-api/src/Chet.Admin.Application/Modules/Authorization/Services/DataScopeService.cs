@@ -106,24 +106,41 @@ public class DataScopeService : IDataScopeService
     }
 
     /// <summary>
-    /// 按层级广度优先收集指定部门的所有子孙部门ID，并将其加入已访问集合。
+    /// 一次性加载全部部门并在内存中构建父子关系，广度优先收集指定部门的所有子孙部门ID并加入已访问集合，
+    /// 避免按层级多次查询数据库。
     /// </summary>
     /// <param name="rootDepartmentId">起始部门ID。</param>
     /// <param name="visited">已访问部门ID集合，遍历时会就地追加新发现的部门ID。</param>
-    /// <returns>表示异步遍历操作的任务。</returns>
+    /// <returns>表示异步加载部门数据的任务。</returns>
     private async Task AddDepartmentSubtreeAsync(int rootDepartmentId, HashSet<int> visited)
     {
-        var frontier = new List<int> { rootDepartmentId };
+        var departments = await _dbContext.Departments
+            .AsNoTracking()
+            .Select(department => new { department.Id, department.ParentId })
+            .ToListAsync();
 
-        while (frontier.Count > 0)
+        var childrenByParent = departments
+            .Where(department => department.ParentId > 0)
+            .GroupBy(department => department.ParentId)
+            .ToDictionary(group => group.Key, group => group.Select(department => department.Id).ToList());
+
+        var queue = new Queue<int>();
+        queue.Enqueue(rootDepartmentId);
+
+        while (queue.Count > 0)
         {
-            var children = await _dbContext.Departments
-                .AsNoTracking()
-                .Where(department => frontier.Contains(department.ParentId))
-                .Select(department => department.Id)
-                .ToListAsync();
+            if (!childrenByParent.TryGetValue(queue.Dequeue(), out var children))
+            {
+                continue;
+            }
 
-            frontier = children.Where(visited.Add).ToList();
+            foreach (var childId in children)
+            {
+                if (visited.Add(childId))
+                {
+                    queue.Enqueue(childId);
+                }
+            }
         }
     }
 }

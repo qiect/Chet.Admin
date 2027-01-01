@@ -136,16 +136,13 @@ public class AuditLogService : IAuditLogService
     }
 
     /// <summary>
-    /// 删除操作时间早于指定时间的审计日志，没有匹配记录时不执行保存。
+    /// 删除操作时间早于指定时间的审计日志，使用批量删除避免先将实体加载到内存再逐条删除。
     /// </summary>
     /// <param name="before">截止时间（不含），早于该时间的日志将被清除</param>
     public async Task ClearBeforeAsync(DateTime before)
     {
-        var count = await _dbContext.AuditLogs.Where(x => x.OperatedAt < before).CountAsync();
-        if (count > 0)
-        {
-            _dbContext.AuditLogs.RemoveRange(_dbContext.AuditLogs.Where(x => x.OperatedAt < before));
-            await _dbContext.SaveChangesAsync();
-        }
+        await _dbContext.AuditLogs
+            .Where(x => x.OperatedAt < before)
+            .ExecuteDeleteAsync();
     }
 }

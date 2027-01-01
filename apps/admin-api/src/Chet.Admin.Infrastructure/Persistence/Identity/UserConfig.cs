@@ -1,4 +1,5 @@
 using Chet.Admin.Domain.Identity;
+using Chet.Admin.Domain.Organization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -62,6 +63,12 @@ namespace Chet.Admin.Infrastructure.Persistence.Identity
 
             builder.Property(e => e.DepartmentId).HasComment("部门ID");
             builder.HasIndex(e => e.DepartmentId).HasDatabaseName("IX_Users_DepartmentId");
+
+            // 部门外键约束：避免用户指向不存在的部门；删除部门时限制而非级联
+            builder.HasOne<DepartmentEntity>()
+                .WithMany()
+                .HasForeignKey(e => e.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex(e => e.Email).IsUnique().HasDatabaseName("IX_Users_Email");
 

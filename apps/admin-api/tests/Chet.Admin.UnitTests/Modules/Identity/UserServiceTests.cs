@@ -195,11 +195,6 @@ namespace Chet.Admin.UnitTests.Modules.Identity
             };
 
             _mockUserRepository.Setup(x => x.GetByIdAsync(userId)).ReturnsAsync(existingUser);
-            _mockMapper.Setup(x => x.Map(userUpdateDto, existingUser)).Callback(() =>
-            {
-                existingUser.Name = userUpdateDto.Name;
-                existingUser.Email = userUpdateDto.Email;
-            });
             _mockUserRepository.Setup(x => x.Update(existingUser));
             _mockUserRepository.Setup(x => x.SaveChangesAsync()).ReturnsAsync(1);
             _mockCacheService.Setup(x => x.RemoveAsync(CacheKeys.Users.ById(userId))).Returns(Task.CompletedTask);
@@ -210,7 +205,6 @@ namespace Chet.Admin.UnitTests.Modules.Identity
             Assert.Equal(userUpdateDto.Name, existingUser.Name);
             Assert.Equal(userUpdateDto.Email, existingUser.Email);
             _mockUserRepository.Verify(x => x.GetByIdAsync(userId), Times.Once);
-            _mockMapper.Verify(x => x.Map(userUpdateDto, existingUser), Times.Once);
             _mockUserRepository.Verify(x => x.Update(existingUser), Times.Once);
             _mockCacheService.Verify(x => x.RemoveAsync(CacheKeys.Users.ById(userId)), Times.Once);
             _mockCacheService.Verify(x => x.RemoveByPatternAsync(CacheKeys.Users.Pattern), Times.Once);

@@ -196,7 +196,7 @@ public class UserService : IUserService
     /// <param name="userCreateDto">用户创建信息</param>
     /// <returns>创建后的用户信息</returns>
     /// <exception cref="UnauthorizedAccessException">当前请求未登录或登录状态已失效时抛出</exception>
-    /// <exception cref="BadRequestException">所选部门超出数据权限范围或密码不符合密码策略时抛出</exception>
+    /// <exception cref="BadRequestException">邮箱已被其他用户使用、所选部门超出数据权限范围或密码不符合密码策略时抛出</exception>
     /// <remarks>用户记录与角色关联分两次保存，不在同一事务内。</remarks>
     public async Task<UserDto> CreateUserAsync(UserCreateDto userCreateDto)
     {
@@ -205,6 +205,7 @@ public class UserService : IUserService
         var (scope, currentUserId) = await ResolveScopeAsync();
         EnsureDepartmentInScope(scope, currentUserId, userCreateDto.DepartmentId);
         _passwordService.Validate(userCreateDto.Password);
+        await EnsureEmailAvailableAsync(userCreateDto.Email);
 
         var user = _mapper.Map<UserEntity>(userCreateDto);
         user.PasswordHash = _passwordService.Hash(userCreateDto.Password);
@@ -257,6 +258,7 @@ public class UserService : IUserService
 
         EnsureInScope(scope, currentUserId, user.Id, user.DepartmentId);
 
+        // 仅更新提供了值的字段，避免空白字符串或未提供的字段覆盖原有数据
         if (!string.IsNullOrWhiteSpace(userUpdateDto.Name))
         {
             user.Name = userUpdateDto.Name;
@@ -267,20 +269,17 @@ public class UserService : IUserService
             var email = userUpdateDto.Email.Trim();
             if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
             {
-                var existingEmailUser = await _userRepository.GetByEmailAsync(email);
-                if (existingEmailUser != null && existingEmailUser.Id != id)
-                {
-                    throw new BadRequestException("邮箱已被其他用户使用");
-                }
+                await EnsureEmailAvailableAsync(email, id);
             }
+
+            user.Email = email;
         }
 
         if (userUpdateDto.DepartmentId.HasValue)
         {
             EnsureDepartmentInScope(scope, currentUserId, userUpdateDto.DepartmentId);
+            user.DepartmentId = userUpdateDto.DepartmentId;
         }
-
-        _mapper.Map(userUpdateDto, user);
 
         if (!string.IsNullOrWhiteSpace(userUpdateDto.Password))
         {
@@ -291,11 +290,6 @@ public class UserService : IUserService
             user.TokenVersion++;
             user.RefreshToken = null;
             user.RefreshTokenExpiryTime = null;
-        }
-
-        if (userUpdateDto.DepartmentId.HasValue)
-        {
-            user.DepartmentId = userUpdateDto.DepartmentId;
         }
 
         _userRepository.Update(user);
@@ -417,7 +411,7 @@ public class UserService : IUserService
     /// <param name="roleIds">要分配的角色 ID 列表</param>
     /// <returns>创建后的用户信息</returns>
     /// <exception cref="UnauthorizedAccessException">当前请求未登录或登录状态已失效时抛出</exception>
-    /// <exception cref="BadRequestException">所选部门超出数据权限范围或密码不符合密码策略时抛出</exception>
+    /// <exception cref="BadRequestException">邮箱已被其他用户使用、所选部门超出数据权限范围或密码不符合密码策略时抛出</exception>
     /// <remarks>用户记录与角色关联分两次保存，不在同一事务内。</remarks>
     public async Task<UserDto> CreateUserWithRolesAsync(UserCreateDto dto, List<int> roleIds)
     {
@@ -426,6 +420,7 @@ public class UserService : IUserService
         var (scope, currentUserId) = await ResolveScopeAsync();
         EnsureDepartmentInScope(scope, currentUserId, dto.DepartmentId);
         _passwordService.Validate(dto.Password);
+        await EnsureEmailAvailableAsync(dto.Email);
 
         var user = _mapper.Map<UserEntity>(dto);
         user.PasswordHash = _passwordService.Hash(dto.Password);
@@ -526,6 +521,22 @@ public class UserService : IUserService
         await _userRepository.SaveChangesAsync();
 
         await InvalidateUserCacheAsync(userId);
+    }
+
+    /// <summary>
+    /// 校验邮箱未被其他用户占用：若已存在同邮箱用户（排除指定用户自身）则抛出异常，
+    /// 避免依赖唯一索引在保存时抛出 DbUpdateException 导致 500。
+    /// </summary>
+    /// <param name="email">待校验的邮箱地址</param>
+    /// <param name="excludeUserId">允许占用该邮箱的用户 ID（更新场景传入当前用户 ID），新建时为空</param>
+    /// <exception cref="BadRequestException">邮箱已被其他用户使用时抛出</exception>
+    private async Task EnsureEmailAvailableAsync(string email, int? excludeUserId = null)
+    {
+        var existingUser = await _userRepository.GetByEmailAsync(email.Trim());
+        if (existingUser != null && existingUser.Id != excludeUserId)
+        {
+            throw new BadRequestException("邮箱已被其他用户使用");
+        }
     }
 
     /// <summary>

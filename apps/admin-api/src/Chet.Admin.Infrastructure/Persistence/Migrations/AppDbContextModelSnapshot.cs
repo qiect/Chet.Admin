@@ -748,6 +748,14 @@ namespace Chet.Admin.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("Chet.Admin.Domain.Identity.UserEntity", b =>
+                {
+                    b.HasOne("Chet.Admin.Domain.Organization.DepartmentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Chet.Admin.Domain.Identity.UserRoleEntity", b =>
                 {
                     b.HasOne("Chet.Admin.Domain.Identity.RoleEntity", "Role")

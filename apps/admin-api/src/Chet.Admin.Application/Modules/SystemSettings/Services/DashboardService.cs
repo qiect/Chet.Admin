@@ -54,7 +54,8 @@ public class DashboardService : IDashboardService
 
         var sevenDaysAgo = DateTime.UtcNow.AddDays(-7);
         var activeUserCount = await _dbContext.AuditLogs
-            .Where(x => x.OperatedAt >= sevenDaysAgo)
+            // 匿名请求的审计日志 UserId 为 0，必须排除，否则活跃用户数会被虚高
+            .Where(x => x.OperatedAt >= sevenDaysAgo && x.UserId > 0)
             .Select(x => x.UserId)
             .Distinct()
             .CountAsync();
@@ -77,21 +78,32 @@ public class DashboardService : IDashboardService
     /// <returns>登录趋势数据</returns>
     public async Task<DashboardTrendDto> GetTrendAsync(int days = 7)
     {
-        var items = new List<TrendItem>();
+        days = Math.Clamp(days, 1, 90);
+
+        var today = DateTime.UtcNow.Date;
+        var startDate = today.AddDays(-(days - 1));
+
+        // 一次查询取出区间内的登录时间，再在内存中按天聚合，避免逐天查询数据库
+        var loginTimes = await _dbContext.AuditLogs
+            .AsNoTracking()
+            .Where(x => x.Action == "Login" && x.OperatedAt >= startDate)
+            .Select(x => x.OperatedAt)
+            .ToListAsync();
+
+        var loginCounts = loginTimes
+            .GroupBy(t => t.Date)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var items = new List<TrendItem>(days);
         for (int i = days - 1; i >= 0; i--)
         {
-            var date = DateTime.UtcNow.Date.AddDays(-i);
-            var nextDate = date.AddDays(1);
-
-            var loginCount = await _dbContext.AuditLogs
-                .Where(x => x.Action == "Login" && x.OperatedAt >= date && x.OperatedAt < nextDate)
-                .CountAsync();
+            var date = today.AddDays(-i);
 
             items.Add(new TrendItem
             {
                 Date = date.ToString("MM-dd"),
                 RegisterCount = 0,
-                LoginCount = loginCount,
+                LoginCount = loginCounts.GetValueOrDefault(date, 0),
             });
         }
 

@@ -143,18 +143,27 @@ public class RoleService : IRoleService
     }
 
     /// <summary>
-    /// 更新角色信息：若请求中提供了数据权限范围则先校验其有效性；
+    /// 更新角色信息：若请求中修改了角色编码则先校验其唯一性，若请求中提供了数据权限范围则先校验其有效性；
     /// 当数据权限范围、启用状态或角色编码发生变化时，递增该角色下所有用户的 TokenVersion。
     /// </summary>
     /// <param name="id">要更新的角色ID。</param>
     /// <param name="dto">角色更新信息。</param>
     /// <exception cref="NotFoundException">指定ID的角色不存在时抛出。</exception>
-    /// <exception cref="BadRequestException">数据权限范围取值无效，或为 Custom 但未提供自定义部门时抛出。</exception>
+    /// <exception cref="BadRequestException">角色编码已存在、数据权限范围取值无效，或为 Custom 但未提供自定义部门时抛出。</exception>
     public async Task UpdateRoleAsync(int id, RoleUpdateDto dto)
     {
         _logger.LogInformation("Updating role: {Id}", id);
         var role = await _roleRepository.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(RoleEntity), id);
+
+        if (!string.IsNullOrWhiteSpace(dto.Code))
+        {
+            var existingRole = await _roleRepository.GetByCodeAsync(dto.Code);
+            if (existingRole != null && existingRole.Id != id)
+            {
+                throw new BadRequestException($"Role code '{dto.Code}' already exists");
+            }
+        }
 
         var previousDataScope = role.DataScope;
         var previousEnabled = role.IsEnabled;

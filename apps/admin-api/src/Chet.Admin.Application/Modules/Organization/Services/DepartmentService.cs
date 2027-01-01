@@ -239,12 +239,12 @@ public class DepartmentService : IDepartmentService
     }
 
     /// <summary>
-    /// 删除部门：校验部门在数据权限范围内且不存在子部门，存在子部门时禁止删除。
+    /// 删除部门：校验部门在数据权限范围内、不存在子部门且部门下没有用户，否则禁止删除。
     /// </summary>
     /// <param name="id">要删除的部门ID。</param>
     /// <exception cref="UnauthorizedAccessException">当前用户未登录或登录状态已失效时抛出。</exception>
     /// <exception cref="NotFoundException">指定ID的部门不存在或不在当前用户数据权限范围内时抛出。</exception>
-    /// <exception cref="BadRequestException">该部门下仍存在子部门时抛出。</exception>
+    /// <exception cref="BadRequestException">该部门下仍存在子部门或用户时抛出。</exception>
     public async Task DeleteDepartmentAsync(int id)
     {
         _logger.LogInformation("Deleting department: {Id}", id);
@@ -257,6 +257,13 @@ public class DepartmentService : IDepartmentService
         if (children.Any())
         {
             throw new BadRequestException("请先删除该部门下的子部门");
+        }
+
+        var dbContext = _unitOfWork.DbContext;
+        var hasUsers = await dbContext.Users.AnyAsync(u => u.DepartmentId == id);
+        if (hasUsers)
+        {
+            throw new BadRequestException("该部门下存在用户，请先转移用户");
         }
 
         _departmentRepository.Delete(dept);
