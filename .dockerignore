@@ -1,5 +1,6 @@
 **/bin/
 **/obj/
+**/node_modules/
 **/.vs/
 **/logs/
 **/uploads/
@@ -8,5 +9,11 @@
 **/*.db-shm
 **/*.db-wal
 .git/
+.github/
 .gitignore
 README.md
+apps/admin-web/
+docs/
+deploy/
+tools/
+.screenshots/

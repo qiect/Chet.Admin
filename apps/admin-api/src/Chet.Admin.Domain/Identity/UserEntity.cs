@@ -83,7 +83,7 @@ public class UserEntity : BaseEntity
     public List<UserRoleEntity> UserRoles { get; set; } = [];
 
     /// <summary>连续登录失败次数</summary>
-    public int LoginFailCount { get; set; } = 0;
+    public int LoginFailCount { get; set; }
 
     /// <summary>锁定截止时间</summary>
     public DateTime? LockedUntil { get; set; }
@@ -92,7 +92,7 @@ public class UserEntity : BaseEntity
     public DateTime? PasswordChangedAt { get; set; }
 
     /// <summary>是否需要强制修改密码</summary>
-    public bool MustChangePassword { get; set; } = false;
+    public bool MustChangePassword { get; set; }
 
     /// <summary>令牌版本号：登出、改密、强制下线、角色或权限变更时递增，使旧令牌立即失效</summary>
     public int TokenVersion { get; set; }
